@@ -263,6 +263,8 @@ account is not a verified maintainer, do not run release commands, push release
 assets, or modify release channel files; follow the external contributor
 guardrail.
 
+kerdr does not use the release process below. Its CI (`.github/workflows/ci.yml`) releases every push to `master` as a GitHub release, with the version worked out from the commit types since the last `v*` tag. The preview and release workflows, the `just preview`, `just release-prepare`, `just release-publish` and `just release` recipes, and the herdr.dev channel files are herdr's and are not part of this repository.
+
 Herdr has one main branch and two update channels. Normal previews select a commit from `master`. Stable promotes a published preview, never the latest `master`. There is no long-lived release or preview branch.
 
 Normal users default to stable. Stable docs are `/docs/`, stable updates use `distribution/latest.json`, and Homebrew/Nix stay stable-only.
