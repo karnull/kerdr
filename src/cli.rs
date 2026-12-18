@@ -224,12 +224,14 @@ fn channel_set(args: &[String]) -> std::io::Result<i32> {
     );
 
     match channel_set_install_action(
+        crate::update::SELF_UPDATE_SUPPORTED,
         crate::update::package_manager_channel_update_guidance_for_current_install(),
     ) {
         ChannelSetInstallAction::PrintGuidance(guidance) => {
             println!("{guidance}");
             return Ok(0);
         }
+        ChannelSetInstallAction::SaveOnly => return Ok(0),
         ChannelSetInstallAction::RunSelfUpdate => {}
     }
 
@@ -267,14 +269,17 @@ fn channel_set_rejection(
 enum ChannelSetInstallAction {
     RunSelfUpdate,
     PrintGuidance(&'static str),
+    SaveOnly,
 }
 
 fn channel_set_install_action(
+    self_update_supported: bool,
     package_manager_guidance: Option<&'static str>,
 ) -> ChannelSetInstallAction {
     match package_manager_guidance {
         Some(guidance) => ChannelSetInstallAction::PrintGuidance(guidance),
-        None => ChannelSetInstallAction::RunSelfUpdate,
+        None if self_update_supported => ChannelSetInstallAction::RunSelfUpdate,
+        None => ChannelSetInstallAction::SaveOnly,
     }
 }
 
@@ -1040,12 +1045,20 @@ mod tests {
     #[test]
     fn channel_set_skips_self_update_for_package_manager_guidance() {
         assert_eq!(
-            super::channel_set_install_action(Some("use package manager")),
+            super::channel_set_install_action(true, Some("use package manager")),
             super::ChannelSetInstallAction::PrintGuidance("use package manager")
         );
         assert_eq!(
-            super::channel_set_install_action(None),
+            super::channel_set_install_action(true, None),
             super::ChannelSetInstallAction::RunSelfUpdate
+        );
+    }
+
+    #[test]
+    fn channel_set_only_saves_the_channel_when_self_update_is_off() {
+        assert_eq!(
+            super::channel_set_install_action(false, None),
+            super::ChannelSetInstallAction::SaveOnly
         );
     }
 
