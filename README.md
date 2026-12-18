@@ -1,16 +1,42 @@
-# Kerdr
+# kerdr
 
-Terminal workspace manager for AI coding agents
-
-
+A fork of [herdr](https://github.com/herdrdev/herdr), the terminal workspace
+manager for AI coding agents, with changes that go further than a plugin can.
 
 [![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-orange.json)](https://github.com/karshosphere/template-rs)
+
+kerdr keeps everything herdr does: terminals run in a background server and
+survive a detach, every pane is marked working, blocked or idle, and agents
+drive it through the CLI and socket API. It reads the same configuration,
+plugins and session state as herdr, so the
+[herdr docs](https://herdr.dev/docs/) apply unless something below says
+otherwise.
+
+## How it differs from herdr
+
+* The command is `kerdr`. It shares configuration, sessions and plugins with
+  herdr, so `~/.config/herdr/` and the `HERDR_*` variables still apply. Log
+  filters name the new crate: `HERDR_LOG=kerdr=debug`.
+* `kerdr update` is turned off, as herdr's update channel would install
+  upstream herdr in its place. Build from source, or take a release from this
+  repository.
+* `kerdr --remote` and `kerdr machine add` look for `kerdr` on the remote
+  host and never download herdr there. If the host matches this machine, the
+  local binary is copied across; otherwise install kerdr on it first, or point
+  `HERDR_REMOTE_BINARY` at a kerdr binary built for it.
+* Windows is not built or released, and Windows remote hosts are refused.
+
+
 
 ## Setup
 
 ### Requirements
 
-* Add system requirements here
+* Rust, the version pinned in `rust-toolchain.toml`
+* Zig 0.16.0, which builds the vendored libghostty-vt
+* A C compiler, `make` and `cargo-nextest`
+
+The dev container (`Dockerfile`) has all of these.
 
 ### Build
 
@@ -21,55 +47,52 @@ $ make build
 ### Run
 
 ```bash
-$ ./target/debug/kerdr --help
-$ ./target/debug/kerdr --version
+$ ./target/debug/kerdr
 ```
 
-`--version` prints the version the Makefile compiles in: the one CI is releasing, or `git describe --tags` for a local build, or `0.0.0` with no tags or no git. `Cargo.toml` has no version of its own, so a plain `cargo build` also reports `0.0.0`.
+`ctrl+b q` detaches and `kerdr` reattaches. Configuration lives in
+`~/.config/herdr/`, shared with herdr.
 
 
 
 ## Testing
 
-### Run all tests
-
 ```bash
-$ make test
-```
-
-Runs clippy with warnings as errors, then the unit tests in `src/` and the command-line tests in `tests/cli.rs`.
-
-### Formatting
-
-```bash
-$ make format           # format in place
+$ make test             # clippy with warnings as errors, then the tests
 $ make format-dry-run   # list files that need formatting
+$ make format           # format in place
 ```
-
-
-
-## Documentation
-
-* [Project Structure](docs/project_structure.md): repository layout and module responsibilities
-
 
 
 
 ## Release
 
-`make release` builds the project for each release target chosen when it was generated (linux-arm64, linux-x64, macOS-intel, macOS-apple-silicon), writing one file per binary and target into `dist/`. With no targets, `dist/` is left empty.
+`make release` builds a binary for each release target (Linux x64 and arm64,
+macOS Intel and Apple silicon) into `dist/`, static on Linux. CI works out the
+version from the commit messages and publishes a GitHub release on each merge
+to `master`. Versions carry on from herdr 0.9.5, the release kerdr was forked
+from, so plugins written for herdr keep working. The macOS targets are built
+natively on a macOS runner.
 
-`BINARIES` and `RELEASE_TARGETS` in the `Makefile` set what is built, and `scripts/release.sh` cross-compiles it with cargo-zigbuild. Linux builds link musl statically. A Cargo workspace with several binaries lists each of them in `BINARIES`; `make build` and `make test` already cover the whole workspace.
 
-CI also runs the project on a GitHub macOS runner: `make native-setup` installs the Rust the Dockerfile pins, then `make build`, `make test` and `make release` run natively. The Apple targets are built there with the Mac's own linker, and the dev container builds the rest. On a Mac with rustup, run `make native-setup` once to do the same locally.
+
+## Upstream
+
+herdr is synced into this fork regularly. Changes here are kept small and
+separate so each sync stays a short rebase.
 
 
 
 ## Copier Update
 
-The project uses [Copier](https://copier.readthedocs.io/en/stable/) to manage its template. When the template is updated, the project can be easily brought up to date by running the following command from the project root:
-
 ```bash
 $ copier update --defaults --answers-file .copier-rs-answers.yml
 ```
-When the `--defaults` option is used, copier update skips all previously answered questions and prompts only for newly introduced ones.
+
+`--defaults` reuses the earlier answers and asks only new questions.
+
+
+
+## Licence
+
+Apache 2.0, as herdr is. See [LICENSE](LICENSE).
