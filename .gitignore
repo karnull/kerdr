@@ -17,3 +17,30 @@
 # distribution / packaging
 target/
 dist/
+
+# herdr
+node_modules/
+/vendor/libghostty-vt/zig-pkg/
+!/vendor/libghostty-vt/dist/
+__pycache__/
+*.pyc
+
+/docs/*
+!/docs/next/
+!/docs/next/**
+!/docs/preview/
+!/docs/preview/**
+!/docs/versions/
+!/docs/versions/**
+!/docs/project_structure.md
+/.local/
+/backlog
+
+/.pi/todos
+/.pi/issues
+/.pi/cache
+/result
+/result-*
+
+/.wrangler/
+**/.wrangler/
