@@ -1,28 +1,19 @@
-/target
-node_modules/
-/vendor/libghostty-vt/zig-pkg/
-__pycache__/
-*.pyc
-*.swp
-*.swo
-*~
-.DS_Store
 
-/docs/*
-!/docs/next/
-!/docs/next/**
-!/docs/preview/
-!/docs/preview/**
-!/docs/versions/
-!/docs/versions/**
-/.local/
-/backlog
+# .gitignore
 
-/.pi/todos
-/.pi/issues
-/.pi/cache
-/result
-/result-*
+# misc
+**/.DS_Store
+**/*.swp
+**/*.swo
+**/.tags
+**/*~
 
-/.wrangler/
-**/.wrangler/
+# custom notation for git ignored files
+**/,*
+
+# devcontainer session bash history
+.devcontainer/.bash_history
+
+# distribution / packaging
+target/
+dist/

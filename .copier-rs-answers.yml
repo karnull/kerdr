@@ -1,0 +1,14 @@
+
+# .copier-rs-answers.yml.jinja
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.3.0
+_src_path: https://github.com/karshosphere/template-rs
+macos_runner: true
+project_description: Terminal workspace manager for AI coding agents
+project_name_raw: kerdr
+project_slug: kerdr
+release_targets:
+- linux-arm64
+- linux-x64
+- macOS-intel
+- macOS-apple-silicon
