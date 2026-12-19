@@ -650,6 +650,58 @@ fn pane_cycle_last_and_agent_actions_resolve_to_stable_pane_ids() {
 }
 
 #[test]
+fn sidebar_agent_numbers_match_focus_agent_on_one_machine() {
+    let mut projected = snapshot();
+    let mut second_pane = projected.panes[0].clone();
+    second_pane.pane_id = "pane_2".into();
+    second_pane.focused = false;
+    projected.panes.push(second_pane);
+    let agent = |pane_id: &str, agent_status| ClientShellAgent {
+        pane_id: pane_id.into(),
+        workspace_id: "ws_1".into(),
+        tab_id: "tab_1".into(),
+        name: None,
+        display_agent: None,
+        agent: Some("pi".into()),
+        title: None,
+        terminal_title: None,
+        terminal_title_stripped: None,
+        agent_status,
+        state_change_seq: 1,
+        state_labels: Vec::new(),
+        tokens: Vec::new(),
+        focused: false,
+    };
+    projected.agents = vec![
+        agent("pane_1", AgentStatus::Idle),
+        agent("pane_2", AgentStatus::Blocked),
+    ];
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    state.set_snapshot(Box::new(projected));
+    let rows = super::super::agent_sidebar::agent_rows(
+        state.snapshot.as_deref().unwrap(),
+        &state.config,
+        None,
+    );
+    assert_eq!(rows.len(), 2);
+    for row in &rows {
+        let number = sidebar_agent_number(row).expect("agents are numbered");
+        let mut focus = ClientShellInput::default();
+        state.record_binding(
+            crate::input::KeybindMatch::Action(crate::input::KeybindAction::FocusAgent(number - 1)),
+            &mut focus,
+        );
+        let [ClientShellAction::Endpoint { request, .. }] = &focus.actions[..] else {
+            panic!("agent focus should use endpoint API");
+        };
+        assert!(matches!(
+            &request.method,
+            crate::api::schema::Method::PaneFocus(target) if target.pane_id == row.pane_id
+        ));
+    }
+}
+
+#[test]
 fn agent_sidebar_honors_priority_symbols_tokens_and_stable_hits() {
     let mut projected = snapshot();
     let mut second_pane = projected.panes[0].clone();

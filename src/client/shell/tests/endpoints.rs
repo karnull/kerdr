@@ -704,6 +704,38 @@ fn agent_navigation_reveal_is_cancelled_by_another_selection() {
 }
 
 #[test]
+fn sidebar_agent_numbers_match_focus_agent_targets() {
+    let (mut state, remote) = state_with_scrollable_agents();
+    state.set_endpoint_status(&remote, ClientEndpointStatus::Reconnecting);
+    let rows = super::super::endpoint_agents::agent_rows(
+        &state.endpoints,
+        &state.active_endpoint_id,
+        &state.config,
+    );
+    let targets = super::super::aggregate_navigation::online_agent_targets(
+        &state.endpoints,
+        &state.active_endpoint_id,
+        state.config.agent_panel_sort,
+    );
+    assert!(rows.iter().any(|row| row.stale));
+    let mut numbered = 0;
+    for row in &rows {
+        let number = sidebar_agent_number(&row.agent);
+        if row.stale {
+            assert_eq!(number, None, "stale agents are not numbered");
+            continue;
+        }
+        let target = &targets[number.expect("online agents are numbered") - 1];
+        assert_eq!(
+            (&target.endpoint_id, target.pane_id.as_str()),
+            (&row.endpoint_id, row.agent.pane_id.as_str())
+        );
+        numbered += 1;
+    }
+    assert_eq!(numbered, targets.len());
+}
+
+#[test]
 fn agent_navigation_keeps_scroll_when_target_is_visible() {
     let (mut state, _) = state_with_scrollable_agents();
     let (_, endpoint_id, pane_id) = state.hits.endpoint_agents[1].clone();

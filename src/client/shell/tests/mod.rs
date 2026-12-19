@@ -262,3 +262,13 @@ mod mobile;
 mod mouse_selection;
 mod popup_focus_projection;
 mod startup_overlays;
+
+pub(super) fn sidebar_agent_number(row: &super::agent_sidebar::AgentRow) -> Option<usize> {
+    row.rows
+        .iter()
+        .flatten()
+        .find_map(|token| match &token.kind {
+            crate::ui::ResolvedTokenKind::Number(number) => number.parse().ok(),
+            _ => None,
+        })
+}
