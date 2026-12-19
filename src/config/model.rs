@@ -369,8 +369,10 @@ pub struct KeysConfig {
     pub navigate_pane_up: BindingConfig,
     /// Focus the pane to the right in navigate mode. Default: "l". Right arrow is always an alias.
     pub navigate_pane_right: BindingConfig,
-    /// Detach the current client from its Herdr server. Default: "prefix+q".
+    /// Detach the current client from its Herdr server. Default: "prefix+d".
     pub detach: BindingConfig,
+    /// Show each pane's number; press one to focus that pane. Default: "prefix+q".
+    pub display_panes: BindingConfig,
     /// Reload config.toml in the running app/server. Default: "prefix+shift+r".
     pub reload_config: BindingConfig,
     /// Focus the currently visible notification target. Default: "prefix+o".
@@ -508,6 +510,8 @@ pub(crate) struct KeysConfigOverlay {
     navigate_pane_right: Option<BindingConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     detach: Option<BindingConfig>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    display_panes: Option<BindingConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     reload_config: Option<BindingConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -661,6 +665,7 @@ impl<'de> Deserialize<'de> for KeysConfig {
         apply_field!(navigate_pane_up);
         apply_field!(navigate_pane_right);
         apply_field!(detach);
+        apply_field!(display_panes);
         apply_field!(reload_config);
         apply_field!(open_notification_target);
         apply_field!(previous_workspace);
@@ -766,6 +771,7 @@ impl KeysConfig {
         copy_effective_action_field!(navigate_pane_up, keybinds.navigate.pane_up);
         copy_effective_action_field!(navigate_pane_right, keybinds.navigate.pane_right);
         copy_effective_action_field!(detach, keybinds.detach);
+        copy_effective_action_field!(display_panes, keybinds.display_panes);
         copy_effective_action_field!(reload_config, keybinds.reload_config);
         copy_effective_action_field!(open_notification_target, keybinds.open_notification_target);
         copy_effective_action_field!(previous_workspace, keybinds.previous_workspace);
@@ -1139,7 +1145,8 @@ impl Default for KeysConfig {
             navigate_pane_down: BindingConfig::one("j"),
             navigate_pane_up: BindingConfig::one("k"),
             navigate_pane_right: BindingConfig::one("l"),
-            detach: BindingConfig::one("prefix+q"),
+            detach: BindingConfig::one("prefix+d"),
+            display_panes: BindingConfig::one("prefix+q"),
             reload_config: BindingConfig::one("prefix+shift+r"),
             open_notification_target: BindingConfig::one("prefix+o"),
             previous_workspace: BindingConfig::empty(),

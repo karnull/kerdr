@@ -622,8 +622,14 @@
         {
           "key": "keys.detach",
           "type": "keybinding",
-          "default": "\"prefix+q\"",
+          "default": "\"prefix+d\"",
           "description": "Detach the current client from its Herdr server."
+        },
+        {
+          "key": "keys.display_panes",
+          "type": "keybinding",
+          "default": "\"prefix+q\"",
+          "description": "Show each pane's number in the current tab; press a number to focus that pane."
         },
         {
           "key": "keys.reload_config",

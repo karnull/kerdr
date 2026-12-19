@@ -637,6 +637,10 @@ impl ClientShellState {
         if matches!(key.code, KeyCode::Modifier(_)) {
             return None;
         }
+        if self.pane_numbers.is_some() {
+            self.choose_numbered_pane(key, outcome);
+            return None;
+        }
         self.word_selection_gesture = None;
         if self.mode != ClientShellMode::Copy
             && self.copy_or_terminal_mode() != ClientShellMode::Copy

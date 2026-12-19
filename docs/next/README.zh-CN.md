@@ -51,7 +51,7 @@ curl -fsSL https://herdr.dev/install.sh | sh
 herdr
 ```
 
-运行你的智能体、分割窗格，然后安心离开。`ctrl+b q` 分离，`herdr` 重新连接。[快速开始 →](https://herdr.dev/zh-cn/docs/quick-start/)
+运行你的智能体、分割窗格，然后安心离开。`ctrl+b d` 分离，`herdr` 重新连接。[快速开始 →](https://herdr.dev/zh-cn/docs/quick-start/)
 
 ## 文档
 

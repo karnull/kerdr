@@ -914,7 +914,7 @@ fn shell_targets_unconsumed_input_and_keeps_prefix_local() {
         }] if *modifiers == KeyModifiers::ALT.bits()
     ));
     assert!(!state.handle_input_bytes(&[0x02]).detach);
-    let detach = state.handle_input_bytes(b"q");
+    let detach = state.handle_input_bytes(b"d");
     assert!(detach.detach);
     assert!(detach.requests.is_empty());
 }
@@ -998,6 +998,26 @@ fn help_overlay_uses_live_keymap_and_owns_filter_state() {
     assert!(matches!(state.overlay, Some(ClientShellOverlay::Help(_))));
     assert!(state.handle_input_bytes(b"\x1b").repaint);
     assert!(state.overlay.is_none());
+}
+
+#[test]
+fn pane_numbers_focus_the_pane_whose_number_is_pressed() {
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    state.set_snapshot(Box::new(snapshot()));
+    state.set_pane_surface(surface());
+    state.compose(80, 20).expect("frame with panes");
+    state.record_binding(
+        crate::input::KeybindMatch::Action(crate::input::KeybindAction::DisplayPanes),
+        &mut ClientShellInput::default(),
+    );
+    assert!(state.pane_numbers.is_some());
+    let chosen = state.handle_input_bytes(b"1");
+    assert!(state.pane_numbers.is_none());
+    assert!(chosen.actions.iter().any(|action| matches!(
+        action,
+        ClientShellAction::Endpoint { request, .. }
+            if matches!(&request.method, crate::api::schema::Method::PaneFocus(_))
+    )));
 }
 
 #[test]
@@ -1176,17 +1196,17 @@ fn report_all_kitty_host_state(snapshot: crate::protocol::ClientShellSnapshot) -
 
 #[test]
 fn plain_text_after_the_prefix_runs_the_prefix_binding_on_a_report_all_host() {
-    // Prefix as a key report, then a plain `q` (Tern, IME commit).
+    // Prefix as a key report, then a plain `d` (Tern, IME commit).
     let mut state = report_all_kitty_host_state(snapshot());
     let _ = state.handle_input_bytes(b"\x1b[98;5u");
     assert_eq!(state.mode, ClientShellMode::Prefix);
-    let detach = state.handle_input_bytes(b"q");
-    assert!(detach.detach, "plain q after a reported prefix must detach");
+    let detach = state.handle_input_bytes(b"d");
+    assert!(detach.detach, "plain d after a reported prefix must detach");
     assert!(pane_text_commits(&detach).is_empty());
 
     // Raw prefix byte and the key in one write (Ghostty `text:` bind).
     let mut state = report_all_kitty_host_state(snapshot());
-    let detach = state.handle_input_bytes(b"\x02q");
+    let detach = state.handle_input_bytes(b"\x02d");
     assert!(detach.detach, "one-write ^B q must detach");
     assert!(pane_text_commits(&detach).is_empty());
 }
