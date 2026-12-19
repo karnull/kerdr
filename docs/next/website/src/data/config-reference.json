@@ -1001,6 +1001,12 @@
           "description": "Ask for a workspace name before interactive TUI creation."
         },
         {
+          "key": "ui.rename_starts_empty",
+          "type": "boolean",
+          "default": "true",
+          "description": "Start rename boxes empty, showing the current name as a hint. Enter on an empty box keeps the name."
+        },
+        {
           "key": "ui.pane_borders",
           "type": "enum",
           "default": "\"auto\"",

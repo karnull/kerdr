@@ -354,12 +354,25 @@ impl ClientShellState {
         self.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
             title: "new workspace",
             input: TextEditor::new(&suggested_name, true),
+            placeholder: None,
             target: ClientRenameTarget::NewWorkspace {
                 source_workspace_id,
                 cwd,
                 suggested_name,
             },
         }));
+    }
+
+    pub(super) fn rename_input(&self, current: &str) -> TextEditor {
+        if self.config.rename_starts_empty {
+            TextEditor::new("", false)
+        } else {
+            TextEditor::new(current, current.is_empty())
+        }
+    }
+
+    pub(super) fn rename_placeholder(&self, current: &str) -> Option<String> {
+        (self.config.rename_starts_empty && !current.is_empty()).then(|| current.to_owned())
     }
 
     pub(super) fn open_rename_workspace_overlay(&mut self) {
@@ -378,7 +391,8 @@ impl ClientShellState {
         };
         self.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
             title: "rename workspace",
-            input: TextEditor::new(&workspace.label, false),
+            input: self.rename_input(&workspace.label),
+            placeholder: self.rename_placeholder(&workspace.label),
             target: ClientRenameTarget::Workspace { workspace_id },
         }));
     }
@@ -400,6 +414,7 @@ impl ClientShellState {
         self.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
             title: "new tab",
             input: TextEditor::new(&default_name, true),
+            placeholder: None,
             target: ClientRenameTarget::NewTab {
                 workspace_id,
                 default_name,
@@ -419,7 +434,8 @@ impl ClientShellState {
         };
         self.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
             title: "rename tab",
-            input: TextEditor::new(&tab.label, false),
+            input: self.rename_input(&tab.label),
+            placeholder: self.rename_placeholder(&tab.label),
             target: ClientRenameTarget::Tab {
                 tab_id: tab.tab_id.clone(),
                 auto_name: !tab.custom_label,
@@ -440,10 +456,8 @@ impl ClientShellState {
         };
         self.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
             title: "rename pane",
-            input: TextEditor::new(
-                pane.label.as_deref().unwrap_or_default(),
-                pane.label.is_none(),
-            ),
+            input: self.rename_input(pane.label.as_deref().unwrap_or_default()),
+            placeholder: self.rename_placeholder(pane.label.as_deref().unwrap_or_default()),
             target: ClientRenameTarget::Pane {
                 pane_id: pane.pane_id.clone(),
             },
@@ -941,6 +955,7 @@ impl ClientShellState {
             return;
         };
         let trimmed = rename.input.trim();
+        let keeps_current_name = trimmed.is_empty() && rename.placeholder.is_some();
         let method = match rename.target {
             ClientRenameTarget::NewWorkspace {
                 source_workspace_id,
@@ -987,12 +1002,12 @@ impl ClientShellState {
                     label: trimmed.to_owned(),
                 })
             }),
-            ClientRenameTarget::Pane { pane_id } => Some(crate::api::schema::Method::PaneRename(
-                crate::api::schema::PaneRenameParams {
+            ClientRenameTarget::Pane { pane_id } => (!keeps_current_name).then(|| {
+                crate::api::schema::Method::PaneRename(crate::api::schema::PaneRenameParams {
                     pane_id,
                     label: Some(trimmed.to_owned()),
-                },
-            )),
+                })
+            }),
         };
         if let Some(method) = method {
             self.push_endpoint_method(method, outcome);

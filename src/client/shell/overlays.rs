@@ -661,6 +661,16 @@ fn render_rename_overlay(
         &v.input,
         Style::default().fg(p.text).bg(p.surface0),
     );
+    if let Some(placeholder) = v.placeholder.as_deref().filter(|_| v.input.is_empty()) {
+        put_text(
+            b,
+            input.x + 1,
+            input.y,
+            input.width.saturating_sub(1),
+            placeholder,
+            Style::default().fg(p.overlay0).bg(p.surface0),
+        );
+    }
     let rs = row(i, &[8, 10, 12], 2, 3);
     let [save, clear, cancel] = rs.as_slice() else {
         return None;

@@ -291,6 +291,10 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # Ask for a workspace name before interactive creation.
 # prompt_new_workspace_name = false
 
+# Start rename boxes empty, with the current name shown as a hint.
+# Enter on an empty box keeps the name. Set false to start with the name filled in.
+# rename_starts_empty = true
+
 # Draw borders around split panes.
 # "auto" draws them only for split panes, "always" also frames a lone pane
 # (only while pane_outer_borders is enabled), "off" disables them.

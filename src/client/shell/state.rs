@@ -39,6 +39,7 @@ pub(crate) struct ClientShellConfig {
     pub(super) local_keys: crate::config::KeysConfig,
     pub(super) keybinding_source: ClientShellKeybindingSource,
     pub(super) prompt_new_tab_name: bool,
+    pub(super) rename_starts_empty: bool,
     pub(super) prompt_new_workspace_name: bool,
     pub(super) confirm_close: bool,
     pub(super) mouse_capture: bool,
@@ -321,6 +322,8 @@ pub(super) enum ClientRenameTarget {
 pub(super) struct ClientRenameOverlay {
     pub(super) title: &'static str,
     pub(super) input: TextEditor,
+    /// The current name, shown greyed while the input is empty.
+    pub(super) placeholder: Option<String>,
     pub(super) target: ClientRenameTarget,
 }
 

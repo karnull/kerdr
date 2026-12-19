@@ -243,7 +243,8 @@ impl ClientShellState {
                 if let Some(label) = label {
                     self.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
                         title: "rename workspace",
-                        input: TextEditor::new(&label, false),
+                        input: self.rename_input(&label),
+                        placeholder: self.rename_placeholder(&label),
                         target: ClientRenameTarget::Workspace { workspace_id },
                     }));
                 }
@@ -313,6 +314,7 @@ impl ClientShellState {
                     self.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
                         title: "new tab",
                         input: TextEditor::new(&default_name, true),
+                        placeholder: None,
                         target: ClientRenameTarget::NewTab {
                             workspace_id,
                             default_name,
@@ -339,7 +341,8 @@ impl ClientShellState {
                 if let Some(tab) = tab {
                     self.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
                         title: "rename tab",
-                        input: TextEditor::new(&tab.label, false),
+                        input: self.rename_input(&tab.label),
+                        placeholder: self.rename_placeholder(&tab.label),
                         target: ClientRenameTarget::Tab {
                             tab_id,
                             auto_name: !tab.custom_label,
@@ -380,7 +383,8 @@ impl ClientShellState {
                 });
                 self.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
                     title: "rename pane",
-                    input: TextEditor::new(label.as_deref().unwrap_or_default(), label.is_none()),
+                    input: self.rename_input(label.as_deref().unwrap_or_default()),
+                    placeholder: self.rename_placeholder(label.as_deref().unwrap_or_default()),
                     target: ClientRenameTarget::Pane { pane_id },
                 }));
             }

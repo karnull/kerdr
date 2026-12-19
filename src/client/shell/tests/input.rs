@@ -317,6 +317,7 @@ fn modal_paste_inserts_clipboard_text_through_overlay_text_path() {
     state.overlay = Some(ClientShellOverlay::Rename(ClientRenameOverlay {
         title: "rename pane",
         input: TextEditor::new("replace me", true),
+        placeholder: None,
         target: ClientRenameTarget::Pane {
             pane_id: "pane_1".into(),
         },
@@ -1003,7 +1004,9 @@ fn help_overlay_uses_live_keymap_and_owns_filter_state() {
 fn rename_pane_empty_value_is_preserved_as_a_clear_request() {
     let mut snapshot = snapshot();
     snapshot.panes[0].label = Some("build".into());
-    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    let mut config = Config::default();
+    config.ui.rename_starts_empty = false;
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&config));
     state.set_snapshot(Box::new(snapshot));
     let mut open = ClientShellInput::default();
     state.record_binding(
@@ -1020,6 +1023,25 @@ fn rename_pane_empty_value_is_preserved_as_a_clear_request() {
         crate::api::schema::Method::PaneRename(params)
             if params.pane_id == "pane_1" && params.label.as_deref() == Some("")
     ));
+}
+
+#[test]
+fn rename_box_starts_empty_and_an_empty_save_keeps_the_name() {
+    let mut snapshot = snapshot();
+    snapshot.panes[0].label = Some("build".into());
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    state.set_snapshot(Box::new(snapshot));
+    let mut open = ClientShellInput::default();
+    state.record_binding(
+        crate::input::KeybindMatch::Action(crate::input::KeybindAction::RenamePane),
+        &mut open,
+    );
+    let Some(ClientShellOverlay::Rename(rename)) = state.overlay.as_ref() else {
+        panic!("rename overlay should open");
+    };
+    assert!(rename.input.is_empty());
+    assert_eq!(rename.placeholder.as_deref(), Some("build"));
+    assert!(state.handle_input_bytes(b"\r").actions.is_empty());
 }
 
 #[test]
