@@ -51,6 +51,10 @@ pub struct Palette {
     pub surface1: Color,
     /// Very dim surface for separators.
     pub surface_dim: Color,
+    /// Background for the focused tab's number box, a shade darker than the accent.
+    pub tab_number: Color,
+    /// Background for other tabs' number boxes, a shade darker than surface0.
+    pub tab_number_inactive: Color,
     /// Muted text (secondary info, numbers).
     pub overlay0: Color,
     /// Slightly brighter overlay text.
@@ -75,12 +79,72 @@ pub struct Palette {
     pub peach: Color,
 }
 
+fn darken(color: Color, percent: u16) -> Color {
+    match color {
+        Color::Rgb(r, g, b) => {
+            let scale = |channel: u8| (u16::from(channel) * percent / 100) as u8;
+            Color::Rgb(scale(r), scale(g), scale(b))
+        }
+        Color::LightRed => Color::Red,
+        Color::LightGreen => Color::Green,
+        Color::LightYellow => Color::Yellow,
+        Color::LightBlue => Color::Blue,
+        Color::LightMagenta => Color::Magenta,
+        Color::LightCyan => Color::Cyan,
+        Color::White => Color::Gray,
+        Color::Gray => Color::DarkGray,
+        Color::DarkGray => Color::Black,
+        // The eight base colours have no darker named shade, so the box keeps the colour.
+        other => other,
+    }
+}
+
+fn relative_luminance(color: Color) -> Option<f64> {
+    let Color::Rgb(r, g, b) = color else {
+        return None;
+    };
+    let channel = |value: u8| {
+        let value = f64::from(value) / 255.0;
+        if value <= 0.039_28 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    Some(0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b))
+}
+
+fn contrast(left: f64, right: f64) -> f64 {
+    (left.max(right) + 0.05) / (left.min(right) + 0.05)
+}
+
 impl Palette {
     pub(crate) fn accent_foreground(&self) -> Color {
         self.accent_fg.unwrap_or(match self.panel_bg {
             Color::Reset => self.surface_dim,
             color => color,
         })
+    }
+
+    /// Text on a tab number box: whichever of `text` and the fill text reads better.
+    pub(crate) fn tab_number_foreground(&self, background: Color) -> Color {
+        let fill = self.fill_foreground();
+        match (
+            relative_luminance(background),
+            relative_luminance(self.text),
+            relative_luminance(fill),
+        ) {
+            (Some(background_luminance), Some(text_luminance), Some(fill_luminance)) => {
+                if contrast(background_luminance, text_luminance)
+                    >= contrast(background_luminance, fill_luminance)
+                {
+                    self.text
+                } else {
+                    fill
+                }
+            }
+            _ => Color::White,
+        }
     }
 
     pub(crate) fn fill_foreground(&self) -> Color {
@@ -102,6 +166,8 @@ impl Palette {
             surface0: Color::Rgb(49, 50, 68),
             surface1: Color::Rgb(69, 71, 90),
             surface_dim: Color::Rgb(30, 30, 46),
+            tab_number: Color::Rgb(96, 126, 175),
+            tab_number_inactive: Color::Rgb(39, 40, 54),
             overlay0: Color::Rgb(108, 112, 134),
             overlay1: Color::Rgb(127, 132, 156),
             text: Color::Rgb(205, 214, 244),
@@ -128,6 +194,8 @@ impl Palette {
             surface0: Color::Rgb(204, 208, 218),
             surface1: Color::Rgb(188, 192, 204),
             surface_dim: Color::Rgb(230, 233, 239),
+            tab_number: Color::Rgb(21, 71, 172),
+            tab_number_inactive: Color::Rgb(180, 183, 192),
             overlay0: Color::Rgb(156, 160, 176),
             overlay1: Color::Rgb(140, 143, 161),
             text: Color::Rgb(76, 79, 105),
@@ -154,6 +222,8 @@ impl Palette {
             surface0: Color::Reset,
             surface1: Color::DarkGray,
             surface_dim: Color::DarkGray,
+            tab_number: Color::Blue,
+            tab_number_inactive: Color::DarkGray,
             overlay0: Color::Gray,
             overlay1: Color::White,
             text: Color::Reset,
@@ -249,6 +319,8 @@ impl Palette {
             surface0: Color::Rgb(36, 40, 59),
             surface1: Color::Rgb(65, 72, 104),
             surface_dim: Color::Rgb(26, 27, 38),
+            tab_number: Color::Rgb(85, 113, 173),
+            tab_number_inactive: Color::Rgb(29, 32, 47),
             overlay0: Color::Rgb(86, 95, 137),
             overlay1: Color::Rgb(105, 113, 150),
             text: Color::Rgb(192, 202, 245),
@@ -275,6 +347,8 @@ impl Palette {
             surface0: Color::Rgb(196, 200, 218),
             surface1: Color::Rgb(168, 174, 203),
             surface_dim: Color::Rgb(210, 211, 218),
+            tab_number: Color::Rgb(32, 88, 163),
+            tab_number_inactive: Color::Rgb(172, 176, 192),
             overlay0: Color::Rgb(137, 144, 179),
             overlay1: Color::Rgb(104, 112, 154),
             text: Color::Rgb(55, 96, 191),
@@ -301,6 +375,8 @@ impl Palette {
             surface0: Color::Rgb(68, 71, 90),
             surface1: Color::Rgb(98, 114, 164),
             surface_dim: Color::Rgb(40, 42, 54),
+            tab_number: Color::Rgb(132, 103, 174),
+            tab_number_inactive: Color::Rgb(54, 57, 72),
             overlay0: Color::Rgb(98, 114, 164),
             overlay1: Color::Rgb(130, 140, 180),
             text: Color::Rgb(248, 248, 242),
@@ -327,6 +403,8 @@ impl Palette {
             surface0: Color::Rgb(59, 66, 82),
             surface1: Color::Rgb(67, 76, 94),
             surface_dim: Color::Rgb(46, 52, 64),
+            tab_number: Color::Rgb(95, 134, 146),
+            tab_number_inactive: Color::Rgb(47, 53, 66),
             overlay0: Color::Rgb(76, 86, 106),
             overlay1: Color::Rgb(100, 110, 130),
             text: Color::Rgb(236, 239, 244),
@@ -353,6 +431,8 @@ impl Palette {
             surface0: Color::Rgb(60, 56, 54),
             surface1: Color::Rgb(80, 73, 69),
             surface_dim: Color::Rgb(40, 40, 40),
+            tab_number: Color::Rgb(150, 107, 23),
+            tab_number_inactive: Color::Rgb(48, 45, 43),
             overlay0: Color::Rgb(146, 131, 116),
             overlay1: Color::Rgb(168, 153, 132),
             text: Color::Rgb(235, 219, 178),
@@ -379,6 +459,8 @@ impl Palette {
             surface0: Color::Rgb(235, 219, 178),
             surface1: Color::Rgb(213, 196, 161),
             surface_dim: Color::Rgb(242, 229, 188),
+            tab_number: Color::Rgb(5, 71, 84),
+            tab_number_inactive: Color::Rgb(207, 193, 157),
             overlay0: Color::Rgb(146, 131, 116),
             overlay1: Color::Rgb(124, 111, 100),
             text: Color::Rgb(60, 56, 54),
@@ -405,6 +487,8 @@ impl Palette {
             surface0: Color::Rgb(44, 49, 58),
             surface1: Color::Rgb(62, 68, 81),
             surface_dim: Color::Rgb(40, 44, 52),
+            tab_number: Color::Rgb(68, 122, 167),
+            tab_number_inactive: Color::Rgb(35, 39, 46),
             overlay0: Color::Rgb(92, 99, 112),
             overlay1: Color::Rgb(115, 122, 135),
             text: Color::Rgb(171, 178, 191),
@@ -431,6 +515,8 @@ impl Palette {
             surface0: Color::Rgb(240, 240, 241),
             surface1: Color::Rgb(229, 229, 230),
             surface_dim: Color::Rgb(245, 245, 246),
+            tab_number: Color::Rgb(45, 84, 169),
+            tab_number_inactive: Color::Rgb(211, 211, 212),
             overlay0: Color::Rgb(160, 161, 167),
             overlay1: Color::Rgb(104, 107, 119),
             text: Color::Rgb(56, 58, 66),
@@ -457,6 +543,8 @@ impl Palette {
             surface0: Color::Rgb(7, 54, 66),
             surface1: Color::Rgb(88, 110, 117),
             surface_dim: Color::Rgb(0, 43, 54),
+            tab_number: Color::Rgb(27, 97, 147),
+            tab_number_inactive: Color::Rgb(6, 43, 53),
             overlay0: Color::Rgb(88, 110, 117),
             overlay1: Color::Rgb(101, 123, 131),
             text: Color::Rgb(147, 161, 161),
@@ -483,6 +571,8 @@ impl Palette {
             surface0: Color::Rgb(238, 232, 213),
             surface1: Color::Rgb(147, 161, 161),
             surface_dim: Color::Rgb(238, 232, 213),
+            tab_number: Color::Rgb(27, 97, 147),
+            tab_number_inactive: Color::Rgb(209, 204, 187),
             overlay0: Color::Rgb(147, 161, 161),
             overlay1: Color::Rgb(88, 110, 117),
             text: Color::Rgb(101, 123, 131),
@@ -509,6 +599,8 @@ impl Palette {
             surface0: Color::Rgb(42, 42, 55),
             surface1: Color::Rgb(54, 54, 70),
             surface_dim: Color::Rgb(31, 31, 40),
+            tab_number: Color::Rgb(88, 109, 151),
+            tab_number_inactive: Color::Rgb(34, 34, 44),
             overlay0: Color::Rgb(114, 113, 105),
             overlay1: Color::Rgb(135, 134, 125),
             text: Color::Rgb(220, 215, 186),
@@ -535,6 +627,8 @@ impl Palette {
             surface0: Color::Rgb(220, 213, 172),
             surface1: Color::Rgb(201, 203, 209),
             surface_dim: Color::Rgb(213, 206, 163),
+            tab_number: Color::Rgb(54, 74, 108),
+            tab_number_inactive: Color::Rgb(194, 187, 151),
             overlay0: Color::Rgb(160, 156, 172),
             overlay1: Color::Rgb(138, 137, 128),
             text: Color::Rgb(84, 84, 100),
@@ -561,6 +655,8 @@ impl Palette {
             surface0: Color::Rgb(31, 29, 46),
             surface1: Color::Rgb(38, 35, 58),
             surface_dim: Color::Rgb(38, 35, 58),
+            tab_number: Color::Rgb(137, 117, 162),
+            tab_number_inactive: Color::Rgb(25, 23, 37),
             overlay0: Color::Rgb(110, 106, 134),
             overlay1: Color::Rgb(144, 140, 170),
             text: Color::Rgb(224, 222, 244),
@@ -587,6 +683,8 @@ impl Palette {
             surface0: Color::Rgb(242, 233, 225),
             surface1: Color::Rgb(255, 250, 243),
             surface_dim: Color::Rgb(242, 233, 225),
+            tab_number: Color::Rgb(101, 85, 118),
+            tab_number_inactive: Color::Rgb(213, 205, 198),
             overlay0: Color::Rgb(152, 147, 165),
             overlay1: Color::Rgb(121, 117, 147),
             text: Color::Rgb(70, 66, 97),
@@ -613,6 +711,8 @@ impl Palette {
             surface0: Color::Rgb(35, 35, 35),
             surface1: Color::Rgb(40, 40, 40),
             surface_dim: Color::Rgb(16, 16, 16),
+            tab_number: Color::Rgb(178, 139, 107),
+            tab_number_inactive: Color::Rgb(28, 28, 28),
             overlay0: Color::Rgb(92, 92, 92),
             overlay1: Color::Rgb(126, 126, 126),
             text: Color::Rgb(255, 255, 255),
@@ -682,6 +782,18 @@ impl Palette {
         if let Some(c) = &custom.surface_dim {
             self.surface_dim = parse_color(c);
         }
+        match &custom.tab_number {
+            Some(c) => self.tab_number = parse_color(c),
+            None if custom.accent.is_some() => self.tab_number = darken(self.accent, 70),
+            None => {}
+        }
+        match &custom.tab_number_inactive {
+            Some(c) => self.tab_number_inactive = parse_color(c),
+            None if custom.surface0.is_some() => {
+                self.tab_number_inactive = darken(self.surface0, 80);
+            }
+            None => {}
+        }
         if let Some(c) = &custom.overlay0 {
             self.overlay0 = parse_color(c);
         }
@@ -746,6 +858,18 @@ impl Palette {
         }
         if let Some(c) = &custom.surface_dim {
             self.surface_dim = parse_color(c);
+        }
+        match &custom.tab_number {
+            Some(c) => self.tab_number = parse_color(c),
+            None if custom.accent.is_some() => self.tab_number = darken(self.accent, 70),
+            None => {}
+        }
+        match &custom.tab_number_inactive {
+            Some(c) => self.tab_number_inactive = parse_color(c),
+            None if custom.surface0.is_some() => {
+                self.tab_number_inactive = darken(self.surface0, 80);
+            }
+            None => {}
         }
         if let Some(c) = &custom.overlay0 {
             self.overlay0 = parse_color(c);
@@ -1692,5 +1816,23 @@ mod tests {
             KeyCode::Char('b'),
             KeyModifiers::SHIFT,
         ));
+    }
+
+    #[test]
+    fn terminal_theme_marks_the_focused_tab_number() {
+        let palette = Palette::terminal();
+        assert_ne!(palette.tab_number, palette.tab_number_inactive);
+    }
+
+    #[test]
+    fn named_custom_accent_gets_a_darker_number_box() {
+        let custom = crate::config::CustomThemeColors {
+            accent: Some("lightblue".into()),
+            surface0: Some("gray".into()),
+            ..Default::default()
+        };
+        let palette = Palette::terminal().with_overrides(&custom);
+        assert_eq!(palette.tab_number, Color::Blue);
+        assert_eq!(palette.tab_number_inactive, Color::DarkGray);
     }
 }
