@@ -82,12 +82,12 @@ RUN groupadd --gid 1000 user \
 USER user
 WORKDIR /home/user
 
-# the same Rust as rust-toolchain.toml; owned by user, so cargo can fill its registry and release.sh can add targets
-COPY --from=rust:1.96.1-slim-trixie@sha256:31ee7fc65186be7e0e0ccb3f2ca305f14e4739e7642a1ae65753aa5d7b874523 --chown=user:user /usr/local/rustup /usr/local/rustup
-COPY --from=rust:1.96.1-slim-trixie@sha256:31ee7fc65186be7e0e0ccb3f2ca305f14e4739e7642a1ae65753aa5d7b874523 --chown=user:user /usr/local/cargo /usr/local/cargo
-ENV RUSTUP_HOME=/usr/local/rustup \
-    CARGO_HOME=/usr/local/cargo \
-    PATH=/usr/local/cargo/bin:$PATH
+# the same Rust as rust-toolchain.toml, in the home directory so the dev container's UID remap re-owns it for cargo and release.sh
+COPY --from=rust:1.96.1-slim-trixie@sha256:31ee7fc65186be7e0e0ccb3f2ca305f14e4739e7642a1ae65753aa5d7b874523 --chown=user:user /usr/local/rustup /home/user/.rustup
+COPY --from=rust:1.96.1-slim-trixie@sha256:31ee7fc65186be7e0e0ccb3f2ca305f14e4739e7642a1ae65753aa5d7b874523 --chown=user:user /usr/local/cargo /home/user/.cargo
+ENV RUSTUP_HOME=/home/user/.rustup \
+    CARGO_HOME=/home/user/.cargo \
+    PATH=/home/user/.cargo/bin:$PATH
 RUN rustup component add rustfmt clippy \
     && cargo --version && cargo-zigbuild --version && cargo nextest --version && zig version
 
