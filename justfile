@@ -14,7 +14,6 @@ test:
 # Run repository maintenance contract tests
 maintenance-test:
     {{python}} -m unittest scripts.test_agent_detection_manifest_check scripts.test_changelog scripts.test_config_reference_check scripts.test_docs_translation_parity scripts.test_hermes_integration_asset scripts.test_package_windows_conpty scripts.test_preview scripts.test_release scripts.test_unix_installer scripts.test_vendor_libghostty_vt scripts.test_vendor_portable_pty scripts.test_windows_cross scripts.test_windows_input
-    bun test scripts/release-workflows.test.ts
 
 # Local interactive Windows Terminal input qualification (never runs in normal CI).
 [windows]
@@ -90,33 +89,33 @@ build:
 
 # Non-gating full-render scaling profile for background workspaces and active panes
 bench-render-scale:
-    cargo test --release --locked --bin herdr render_scale_profile -- --ignored --nocapture --test-threads=1
+    cargo test --release --locked --bin kerdr render_scale_profile -- --ignored --nocapture --test-threads=1
 
 # Profile terminal target name resolution at increasing pane counts.
 bench-terminal-targets:
-    cargo test --release --locked --bin herdr terminal_target_lookup_profile -- --ignored --nocapture --test-threads=1
+    cargo test --release --locked --bin kerdr terminal_target_lookup_profile -- --ignored --nocapture --test-threads=1
 
 # Profile Windows foreground inspection of isolated idle shells, without a server.
 [windows]
 bench-process-inspection:
-    cargo test --release --locked --bin herdr windows_process_inspection_profile -- --ignored --nocapture --test-threads=1
+    cargo test --release --locked --bin kerdr windows_process_inspection_profile -- --ignored --nocapture --test-threads=1
 
 # Profile BSP split collection and construction with balanced and skewed trees.
 bench-bsp-layout:
-    cargo test --release --locked --bin herdr bsp_layout_profile -- --ignored --nocapture --test-threads=1
+    cargo test --release --locked --bin kerdr bsp_layout_profile -- --ignored --nocapture --test-threads=1
 
 # Profile full and retained text, static-image, and unchanged-image updates.
 bench-retained-graphics:
-    cargo test --release --locked --bin herdr render_scale_profile_retained_graphics -- --ignored --nocapture --test-threads=1
+    cargo test --release --locked --bin kerdr render_scale_profile_retained_graphics -- --ignored --nocapture --test-threads=1
 
 # Profile first-batch latency and aggregate drain cost for external API bursts.
 bench-api-fairness:
-    cargo test --release --locked --bin herdr external_api_burst_profile -- --ignored --nocapture --test-threads=1
+    cargo test --release --locked --bin kerdr external_api_burst_profile -- --ignored --nocapture --test-threads=1
 
 # ~3-5 minute CPU comparison; downloads stable unless HERDR_PERF_BASELINE_BIN is set
 bench-release-smoke:
     cargo build --release --locked
-    scripts/release_perf_smoke.sh "${CARGO_TARGET_DIR:-target}/release/herdr"
+    scripts/release_perf_smoke.sh "${CARGO_TARGET_DIR:-target}/release/kerdr"
 
 # Test public documentation snapshot and release lifecycle tooling
 docs-contract-test:
@@ -182,80 +181,6 @@ pre-release-check:
     @echo "release review required: investigate material render-scaling regressions before publishing."
     @echo "release review required: update skills/herdr/SKILL.md for this stable release so it matches the current CLI, IDs, agent lifecycle semantics, and safety guidance."
     @echo "release policy: do not update skills/herdr/SKILL.md between stable releases; preview builds keep the latest stable skill."
-
-# Publish a preview by pushing an admin-owned tag at the selected source commit.
-preview $ref='HEAD':
-    git fetch --prune origin '+refs/heads/master:refs/remotes/origin/master' '+refs/heads/release/*:refs/remotes/origin/release/*' --tags
-    @set -eu; \
-    commit="$(python3 scripts/release.py preview-source --commit "$ref")"; \
-    day="$(git show -s --format=%cs "$commit")"; \
-    short="$(git rev-parse --short=12 "$commit")"; \
-    tag="preview-$day-$short"; \
-    git tag -a "$tag" "$commit" -m "$tag"; \
-    git push origin "refs/tags/$tag"
-
-# In a checkout based on the selected preview, prepare release-only metadata.
-release-prepare $version $preview:
-    @printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { \
-        echo "error: version must look like 0.6.6 without a v prefix"; \
-        exit 1; \
-    }
-    @if ! git diff --quiet -- . ':(exclude)skills/herdr/SKILL.md' || \
-        ! git diff --cached --quiet -- . ':(exclude)skills/herdr/SKILL.md' || \
-        [ -n "$(git ls-files --others --exclude-standard)" ]; then \
-        echo "error: commit all changes except skills/herdr/SKILL.md first"; \
-        exit 1; \
-    fi
-    @git fetch origin master --tags
-    @if git rev-parse "v$version" >/dev/null 2>&1; then \
-        echo "error: tag v$version already exists"; \
-        exit 1; \
-    fi
-    python3 scripts/release.py check-source --preview "$preview"
-    just pre-release-check
-    python3 scripts/changelog.py prepare --version "$version"
-    cp CHANGELOG.md docs/next/CHANGELOG.md
-    sed -i.bak "s/^version = \".*\"/version = \"$version\"/" Cargo.toml && rm -f Cargo.toml.bak
-    cargo update -p herdr --offline
-    just check
-    git add CHANGELOG.md docs/next/CHANGELOG.md Cargo.toml Cargo.lock skills/herdr/SKILL.md
-    git diff --cached --quiet || git commit -m "release: v$version"
-    python3 scripts/release.py check-source --preview "$preview"
-    @echo "v$version release commit prepared. Review it, then run: just release-publish $version $preview"
-
-# Tag a prepared preview-based release; never move master to the release candidate.
-release-publish $version $preview:
-    @printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { \
-        echo "error: version must look like 0.6.6 without a v prefix"; \
-        exit 1; \
-    }
-    @if [ -n "$(git status --porcelain)" ]; then \
-        echo "error: working tree must be clean before publishing"; \
-        exit 1; \
-    fi
-    @git fetch origin master --tags
-    @if git rev-parse "v$version" >/dev/null 2>&1; then \
-        echo "error: tag v$version already exists"; \
-        exit 1; \
-    fi
-    @cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"; \
-    if [ "$cargo_version" != "$version" ]; then \
-        echo "error: Cargo.toml version $cargo_version does not match $version"; \
-        exit 1; \
-    fi
-    just release-docs-check
-    python3 scripts/changelog.py extract --version "$version" --output /tmp/herdr-release-notes-check.md
-    rm -f /tmp/herdr-release-notes-check.md
-    @previous="$(git show origin/master:distribution/latest.json | python3 -c 'import json,sys; print("v" + json.load(sys.stdin)["version"])')"; \
-    python3 scripts/release.py check --preview "$preview" --version "$version" --previous "$previous" && \
-    git tag -a "v$version" -m "v$version" -m "Preview: $preview" -m "Previous-Stable: $previous"
-    git push origin "v$version"
-    @echo "v$version released — GitHub Actions building binaries and updating distribution/latest.json"
-
-# Prepare and promote a published preview, not the latest master.
-release $version $preview:
-    just release-prepare "$version" "$preview"
-    just release-publish "$version" "$preview"
 
 # Print default config
 default-config:

@@ -586,7 +586,7 @@ fn main() -> io::Result<()> {
             }
             Err(err) => {
                 eprintln!("{err}");
-                eprintln!("usage: herdr update [--handoff]");
+                eprintln!("usage: kerdr update [--handoff]");
                 std::process::exit(2);
             }
         };
@@ -605,93 +605,93 @@ fn main() -> io::Result<()> {
 
     if args.iter().any(|a| a == "--help" || a == "-h") {
         platform::begin_cli_output();
-        println!("herdr — terminal workspace manager for AI coding agents");
+        println!("kerdr — terminal workspace manager for AI coding agents");
         println!();
-        println!("Usage: herdr [options]");
-        println!("       herdr --session <name> [options]");
-        println!("       herdr --machine <label-or-id> <command>");
-        println!("       herdr --remote <ssh-target> [--session <name>]");
-        println!("       herdr session attach <name>");
-        println!("       herdr completion zsh");
-        println!("       herdr update [--handoff]");
-        println!("       herdr channel set <stable|preview>");
-        println!("       herdr machine <subcommand> ...");
-        println!("       herdr server stop");
-        println!("       herdr server reload-config");
-        println!("       herdr api <subcommand> ...");
-        println!("       herdr completion <shell>");
-        println!("       herdr config <subcommand> ...");
-        println!("       herdr channel <subcommand> ...");
-        println!("       herdr workspace <subcommand> ...");
-        println!("       herdr worktree <subcommand> ...");
-        println!("       herdr tab <subcommand> ...");
-        println!("       herdr notification <subcommand> ...");
-        println!("       herdr agent <subcommand> ...");
-        println!("       herdr pane <subcommand> ...");
-        println!("       herdr session <subcommand> ...");
-        println!("       herdr integration <subcommand> ...");
+        println!("Usage: kerdr [options]");
+        println!("       kerdr --session <name> [options]");
+        println!("       kerdr --machine <label-or-id> <command>");
+        println!("       kerdr --remote <ssh-target> [--session <name>]");
+        println!("       kerdr session attach <name>");
+        println!("       kerdr completion zsh");
+        println!("       kerdr update [--handoff]");
+        println!("       kerdr channel set <stable|preview>");
+        println!("       kerdr machine <subcommand> ...");
+        println!("       kerdr server stop");
+        println!("       kerdr server reload-config");
+        println!("       kerdr api <subcommand> ...");
+        println!("       kerdr completion <shell>");
+        println!("       kerdr config <subcommand> ...");
+        println!("       kerdr channel <subcommand> ...");
+        println!("       kerdr workspace <subcommand> ...");
+        println!("       kerdr worktree <subcommand> ...");
+        println!("       kerdr tab <subcommand> ...");
+        println!("       kerdr notification <subcommand> ...");
+        println!("       kerdr agent <subcommand> ...");
+        println!("       kerdr pane <subcommand> ...");
+        println!("       kerdr session <subcommand> ...");
+        println!("       kerdr integration <subcommand> ...");
         println!();
         println!("Common commands:");
         for (command, description) in [
-            ("herdr", "Launch or attach to the persistent session"),
+            ("kerdr", "Launch or attach to the persistent session"),
             (
-                "herdr status [server|client]",
+                "kerdr status [server|client]",
                 "Show local client and running server status",
             ),
-            ("herdr update", "Download and install the latest version"),
-            ("herdr completion zsh", "Generate shell completions for zsh"),
+            ("kerdr update", "Download and install the latest version"),
+            ("kerdr completion zsh", "Generate shell completions for zsh"),
             (
-                "herdr server stop",
+                "kerdr server stop",
                 "Stop the running server via the API socket",
             ),
             (
-                "herdr channel set <stable|preview>",
+                "kerdr channel set <stable|preview>",
                 "Choose the stable or preview update channel",
             ),
             (
-                "herdr server reload-config",
+                "kerdr server reload-config",
                 "Reload config.toml in the running server",
             ),
             (
-                "herdr config reset-keys",
+                "kerdr config reset-keys",
                 "Back up config.toml and remove custom keybindings",
             ),
             (
-                "herdr channel <subcommand>",
+                "kerdr channel <subcommand>",
                 "Manage the stable or preview update channel",
             ),
-            ("herdr machine <subcommand>", "Manage saved SSH machines"),
+            ("kerdr machine <subcommand>", "Manage saved SSH machines"),
             (
-                "herdr api <subcommand>",
+                "kerdr api <subcommand>",
                 "Inspect socket API metadata and live runtime state",
             ),
             (
-                "herdr workspace <subcommand>",
+                "kerdr workspace <subcommand>",
                 "Workspace helpers over the socket API",
             ),
             (
-                "herdr worktree <subcommand>",
+                "kerdr worktree <subcommand>",
                 "Git worktree helpers over the socket API",
             ),
-            ("herdr tab <subcommand>", "Tab helpers over the socket API"),
+            ("kerdr tab <subcommand>", "Tab helpers over the socket API"),
             (
-                "herdr notification <subcommand>",
+                "kerdr notification <subcommand>",
                 "Notification helpers over the socket API",
             ),
             (
-                "herdr agent <subcommand>",
+                "kerdr agent <subcommand>",
                 "Agent/terminal helpers over the socket API",
             ),
             (
-                "herdr pane <subcommand>",
+                "kerdr pane <subcommand>",
                 "Pane control helpers over the socket API",
             ),
             (
-                "herdr session <subcommand>",
+                "kerdr session <subcommand>",
                 "Manage named persistent sessions",
             ),
             (
-                "herdr integration <subcommand>",
+                "kerdr integration <subcommand>",
                 "Manage built-in agent integrations",
             ),
         ] {
@@ -699,7 +699,7 @@ fn main() -> io::Result<()> {
         }
         println!();
         println!("Advanced commands:");
-        println!("  {:<32} Run as headless server", "herdr server");
+        println!("  {:<32} Run as headless server", "kerdr server");
         println!();
         println!("Options:");
         println!("  --session <name>    Use or create a named persistent session");
@@ -724,7 +724,7 @@ fn main() -> io::Result<()> {
 
     if args.iter().any(|a| a == "--version" || a == "-V") {
         platform::begin_cli_output();
-        println!("herdr {}", crate::build_info::version());
+        println!("kerdr {}", crate::build_info::version());
         return Ok(());
     }
 

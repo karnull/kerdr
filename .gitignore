@@ -1,12 +1,29 @@
-/target
+
+# .gitignore
+
+# misc
+**/.DS_Store
+**/*.swp
+**/*.swo
+**/.tags
+**/*~
+
+# custom notation for git ignored files
+**/,*
+
+# devcontainer session bash history
+.devcontainer/.bash_history
+
+# distribution / packaging
+target/
+dist/
+
+# herdr
 node_modules/
 /vendor/libghostty-vt/zig-pkg/
+!/vendor/libghostty-vt/dist/
 __pycache__/
 *.pyc
-*.swp
-*.swo
-*~
-.DS_Store
 
 /docs/*
 !/docs/next/
@@ -15,6 +32,7 @@ __pycache__/
 !/docs/preview/**
 !/docs/versions/
 !/docs/versions/**
+!/docs/project_structure.md
 /.local/
 /backlog
 
