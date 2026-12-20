@@ -89,7 +89,7 @@ ENV RUSTUP_HOME=/usr/local/rustup \
     CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:$PATH
 RUN rustup component add rustfmt clippy \
-    && cargo --version && cargo zigbuild --version && cargo nextest --version && zig version
+    && cargo --version && cargo-zigbuild --version && cargo nextest --version && zig version
 
 # Reset frontend to interactive
 ENV DEBIAN_FRONTEND=dialog
