@@ -50,7 +50,8 @@ jobs:
             version=${current#v}
             bump="already released"
           elif [ -z "$latest" ]; then
-            version=0.1.0
+            # kerdr carries on from the herdr release it was forked from
+            version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
             bump="first release"
           else
             IFS=. read -r major minor patch <<< "${latest#v}"

@@ -1,6 +1,6 @@
 //! Build identity helpers.
 
-pub const BASE_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const BASE_VERSION: &str = env!("KERDR_RELEASE_VERSION");
 
 pub fn channel() -> &'static str {
     non_empty(option_env!("HERDR_BUILD_CHANNEL")).unwrap_or("stable")

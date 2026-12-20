@@ -2,9 +2,9 @@
 
 # every binary the release ships
 BINARIES := kerdr
-# CI passes the version it releases; local builds fall back to git describe
+# CI passes the version it releases; local builds fall back to git describe, then Cargo.toml
 ifndef VERSION
-VERSION := $(or $(patsubst v%,%,$(shell git describe --tags --match 'v[0-9]*' 2>/dev/null)),0.0.0)
+VERSION := $(or $(patsubst v%,%,$(shell git describe --tags --match 'v[0-9]*' 2>/dev/null)),$(shell sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1))
 endif
 RELEASE_TARGETS := linux-arm64 linux-x64 macOS-intel macOS-apple-silicon
 
