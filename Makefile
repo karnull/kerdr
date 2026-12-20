@@ -60,5 +60,6 @@ native-setup:
 	curl -fsSL -o "$(CURDIR)/target/cargo-nextest.tar.gz" \
 	    "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-$$nextest/cargo-nextest-$$nextest-universal-apple-darwin.tar.gz" && \
 	echo "0418664e66de28e13d9e2cf8c3e0db947b2f59c6d5133c593538aef4e23f4ca8  $(CURDIR)/target/cargo-nextest.tar.gz" | shasum -a 256 -c - && \
+	mkdir -p "$${CARGO_HOME:-$$HOME/.cargo}/bin" && \
 	tar -xzf "$(CURDIR)/target/cargo-nextest.tar.gz" -C "$${CARGO_HOME:-$$HOME/.cargo}/bin" cargo-nextest && \
 	rm "$(CURDIR)/target/cargo-nextest.tar.gz"
