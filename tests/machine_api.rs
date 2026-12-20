@@ -101,7 +101,7 @@ impl Harness {
         fs::set_permissions(root.join("bin/ssh"), fs::Permissions::from_mode(0o700)).unwrap();
         std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_kerdr"), root.join("remote herdr")).unwrap();
         fs::create_dir_all(root.join("remote bin")).unwrap();
-        let remote_wrapper = root.join("remote bin/herdr");
+        let remote_wrapper = root.join("remote bin/kerdr");
         fs::write(
             &remote_wrapper,
             r#"#!/bin/sh
@@ -340,7 +340,7 @@ fn machine_api_bootstrap_falls_back_from_an_old_path_binary() {
     fs::create_dir_all(harness.root.join(".local/bin")).unwrap();
     std::os::unix::fs::symlink(
         env!("CARGO_BIN_EXE_kerdr"),
-        harness.root.join(".local/bin/herdr"),
+        harness.root.join(".local/bin/kerdr"),
     )
     .unwrap();
     let server = harness.serve(
@@ -408,11 +408,11 @@ fn machine_api_reuses_discovery_across_commands_without_rewriting_profiles() {
 fn machine_api_recovers_a_stale_path_before_sending_a_mutation() {
     let harness = Harness::new();
     harness.warm_metadata();
-    fs::remove_file(harness.root.join("remote bin/herdr")).unwrap();
+    fs::remove_file(harness.root.join("remote bin/kerdr")).unwrap();
     fs::create_dir_all(harness.root.join(".local/bin")).unwrap();
     std::os::unix::fs::symlink(
         env!("CARGO_BIN_EXE_kerdr"),
-        harness.root.join(".local/bin/herdr"),
+        harness.root.join(".local/bin/kerdr"),
     )
     .unwrap();
     let before = harness.ssh_calls();

@@ -43,6 +43,8 @@ const NONINTERACTIVE_SSH_STDERR_LIMIT: usize = 16 * 1024;
 const BRIDGE_FAILURE_REPORT_TIMEOUT: Duration = Duration::from_secs(1);
 const REMOTE_SERVER_SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(100);
 const CURRENT_PROTOCOL: u32 = crate::protocol::PROTOCOL_VERSION;
+// herdr.dev publishes upstream herdr, which would stand in for kerdr on the remote host.
+const REMOTE_RELEASE_DOWNLOAD_SUPPORTED: bool = false;
 const STABLE_UPDATE_MANIFEST_URL: &str = "https://herdr.dev/latest.json";
 const PREVIEW_UPDATE_MANIFEST_URL: &str = "https://herdr.dev/preview.json";
 const REMOTE_BINARY_ENV_VAR: &str = "HERDR_REMOTE_BINARY";
@@ -57,7 +59,7 @@ pub(crate) fn run_remote(remote: RemoteLaunch) -> io::Result<()> {
     let local_socket = local_forward_socket_path(&remote.target, &session_name);
     let program = std::env::args()
         .next()
-        .unwrap_or_else(|| "herdr".to_string());
+        .unwrap_or_else(|| "kerdr".to_string());
     let reattach_command = reattach_command(
         &program,
         &remote.target,
@@ -497,7 +499,7 @@ impl RemoteHerdr {
                 RemoteExecutable::WindowsPath("herdr.exe".to_string()),
             )
         } else {
-            let install_suffix = ".local/bin/herdr".to_string();
+            let install_suffix = ".local/bin/kerdr".to_string();
             let shell_path = format!("\"$HOME/{install_suffix}\"");
             (install_suffix, RemoteExecutable::PosixShellPath(shell_path))
         };
@@ -1541,6 +1543,13 @@ fn prepare_discovered_remote_herdr(
         }
     }
 
+    if override_binary.is_none()
+        && !local_binary_can_seed_remote(&remote_herdr.platform)
+        && !REMOTE_RELEASE_DOWNLOAD_SUPPORTED
+    {
+        return Err(remote_release_download_refused(&remote_herdr.platform));
+    }
+
     let mut stop_after_install_approved = false;
     if let Some(status_probe_herdr) = candidates.first().or_else(|| {
         remote_binary_exists(ssh, &remote_herdr)
@@ -1624,6 +1633,10 @@ fn prepare_windows_remote_herdr(
                 });
             }
         }
+    }
+
+    if !custom_package && !REMOTE_RELEASE_DOWNLOAD_SUPPORTED {
+        return Err(remote_release_download_refused(&remote_herdr.platform));
     }
 
     let stop_after_install_approved = if let Some(candidate) = candidates.first() {
@@ -1721,7 +1734,23 @@ pub(super) fn discover_remote_api_metadata(
     ))
 }
 
+// kerdr is not built for Windows, so a Windows host could only run upstream herdr.
 fn detect_remote_platform(ssh: &RemoteSsh) -> io::Result<DetectedRemotePlatform> {
+    let detected = detect_any_remote_platform(ssh)?;
+    if detected.platform.is_windows() {
+        return Err(windows_remote_unsupported());
+    }
+    Ok(detected)
+}
+
+fn windows_remote_unsupported() -> io::Error {
+    io::Error::new(
+        io::ErrorKind::Unsupported,
+        "kerdr does not support Windows remote hosts, as it is not built for Windows",
+    )
+}
+
+fn detect_any_remote_platform(ssh: &RemoteSsh) -> io::Result<DetectedRemotePlatform> {
     // Interactive setup forwards SSH stderr to the terminal, so a Windows host
     // whose default shell is PowerShell would print a raw
     // `CommandNotFoundException` for the POSIX `/bin/sh` probe below. Probe for
@@ -1928,34 +1957,34 @@ emit() {
     fi
 }
 if [ -n "$home" ]; then
-    emit "$home/.local/bin/herdr"
+    emit "$home/.local/bin/kerdr"
 fi
 "#,
     );
     if platform.os == "macos" {
         script.push_str(
-            r#"    emit "/opt/homebrew/bin/herdr"
-    emit "/usr/local/bin/herdr"
+            r#"    emit "/opt/homebrew/bin/kerdr"
+    emit "/usr/local/bin/kerdr"
 "#,
         );
     } else if platform.os == "linux" {
         script.push_str(
-            r#"    emit "/home/linuxbrew/.linuxbrew/bin/herdr"
+            r#"    emit "/home/linuxbrew/.linuxbrew/bin/kerdr"
 "#,
         );
     }
     script.push_str(
         r#"if [ -n "$home" ]; then
-    emit "$home/.local/share/mise/installs/herdr/$version/bin/herdr"
-    emit "$home/.local/share/mise/installs/herdr/$version/herdr"
-    emit "$home/.local/share/mise/installs/github-ogulcancelik-herdr/$version/herdr"
-    emit "$home/.nix-profile/bin/herdr"
+    emit "$home/.local/share/mise/installs/kerdr/$version/bin/kerdr"
+    emit "$home/.local/share/mise/installs/kerdr/$version/kerdr"
+    emit "$home/.local/share/mise/installs/github-karnull-kerdr/$version/kerdr"
+    emit "$home/.nix-profile/bin/kerdr"
 fi
 if [ -n "$user" ]; then
-    emit "/etc/profiles/per-user/$user/bin/herdr"
+    emit "/etc/profiles/per-user/$user/bin/kerdr"
 fi
-emit "/nix/var/nix/profiles/default/bin/herdr"
-emit "/run/current-system/sw/bin/herdr"
+emit "/nix/var/nix/profiles/default/bin/kerdr"
+emit "/run/current-system/sw/bin/kerdr"
 "#,
     );
 
@@ -1966,7 +1995,7 @@ fn remote_binary_on_path_any(
     ssh: &RemoteSsh,
     remote_herdr: &RemoteHerdr,
 ) -> io::Result<Option<RemoteHerdr>> {
-    let output = ssh.posix_user_shell_output("command -v herdr")?;
+    let output = ssh.posix_user_shell_output("command -v kerdr")?;
     if output.status.success() {
         let stdout = String::from_utf8_lossy(&output.stdout);
         if let Some(candidate) = remote_herdr_from_path_discovery(remote_herdr, &stdout) {
@@ -1976,7 +2005,7 @@ fn remote_binary_on_path_any(
 
     // Non-POSIX login shells such as xonsh reject `command -v`; retry through
     // /bin/sh while retaining the login-shell probe for shell-initialized PATHs.
-    let output = ssh.sh_output("command -v herdr\n")?;
+    let output = ssh.sh_output("command -v kerdr\n")?;
     if !output.status.success() {
         return Ok(None);
     }
@@ -2013,7 +2042,7 @@ fn remote_herdr_from_path(remote_herdr: &RemoteHerdr, path: &str) -> Option<Remo
 }
 
 fn is_mise_shim_path(path: &str) -> bool {
-    path.ends_with("/mise/shims/herdr")
+    path.ends_with("/mise/shims/kerdr")
 }
 
 fn remote_client_status(
@@ -2657,7 +2686,7 @@ fn version_label(version: Option<&str>) -> &str {
 }
 
 fn warn_if_remote_bin_not_on_path(ssh: &RemoteSsh) -> io::Result<()> {
-    let output = ssh.posix_user_shell_output("command -v herdr")?;
+    let output = ssh.posix_user_shell_output("command -v kerdr")?;
     if output.status.success()
         && remote_shell_resolves_managed_install(&String::from_utf8_lossy(&output.stdout))
     {
@@ -2665,7 +2694,7 @@ fn warn_if_remote_bin_not_on_path(ssh: &RemoteSsh) -> io::Result<()> {
     }
 
     eprintln!(
-        "herdr: installed remote binary to ~/.local/bin/herdr, but the remote shell does not resolve `herdr` to that path"
+        "kerdr: installed remote binary to ~/.local/bin/kerdr, but the remote shell does not resolve `kerdr` to that path"
     );
     Ok(())
 }
@@ -2675,10 +2704,24 @@ fn remote_shell_resolves_managed_install(stdout: &str) -> bool {
         .lines()
         .next()
         .map(str::trim)
-        .is_some_and(|path| path.ends_with("/.local/bin/herdr"))
+        .is_some_and(|path| path.ends_with("/.local/bin/kerdr"))
+}
+
+fn remote_release_download_refused(platform: &RemotePlatform) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::Unsupported,
+        format!(
+            "no matching kerdr found on the remote host, and kerdr does not download one; install kerdr {} there from https://github.com/karnull/kerdr/releases, or set {REMOTE_BINARY_ENV_VAR} to a kerdr binary built for {}",
+            current_version(),
+            platform.asset_key()
+        ),
+    )
 }
 
 fn download_release_asset(platform: &RemotePlatform) -> io::Result<InstallSource> {
+    if !REMOTE_RELEASE_DOWNLOAD_SUPPORTED {
+        return Err(remote_release_download_refused(platform));
+    }
     let asset_key = platform.asset_key();
     let asset = remote_release_asset(&asset_key)?;
 
@@ -2886,14 +2929,14 @@ fn posix_remote_api_discovery_script(platform: &RemotePlatform, session: &str) -
     format!(
         r#"set -f
 candidates=$(
-command -v herdr
+command -v kerdr
 {discovery}
 )
 IFS='
 '
 for candidate in $candidates; do
     case "$candidate" in
-        */mise/shims/herdr) continue ;;
+        */mise/shims/kerdr) continue ;;
         /*) ;;
         *) continue ;;
     esac
@@ -5512,7 +5555,7 @@ function Get-Process {
             assert_eq!(
                 remote_api_bridge_command(&remote_herdr, session, false),
                 posix_remote_output_command(&format!(
-                    "exec \"$HOME/.local/bin/herdr\" --session {session} remote-api-bridge"
+                    "exec \"$HOME/.local/bin/kerdr\" --session {session} remote-api-bridge"
                 ))
             );
         }
@@ -5547,11 +5590,11 @@ function Get-Process {
             remote_herdr
                 .executable
                 .bridge_command(crate::session::DEFAULT_SESSION_NAME),
-            "printf '\\n%s\\n' 'herdr-remote-output-ready:1'\nexec \"$HOME/.local/bin/herdr\" remote-client-bridge"
+            "printf '\\n%s\\n' 'herdr-remote-output-ready:1'\nexec \"$HOME/.local/bin/kerdr\" remote-client-bridge"
         );
         assert_eq!(
             remote_herdr.executable.saved_bridge_command("agents"),
-            "exec \"$HOME/.local/bin/herdr\" --session agents remote-client-bridge </dev/null"
+            "exec \"$HOME/.local/bin/kerdr\" --session agents remote-client-bridge </dev/null"
         );
     }
 
@@ -5639,14 +5682,14 @@ function Get-Process {
         });
         let candidates = remote_herdrs_from_path_discovery(
             &remote_herdr,
-            "/home/can/.local/share/mise/shims/herdr\n/home/can/.local/share/mise/installs/herdr/0.7.1/bin/herdr\n",
+            "/home/can/.local/share/mise/shims/kerdr\n/home/can/.local/share/mise/installs/kerdr/0.7.1/bin/kerdr\n",
         );
 
         assert_eq!(candidates.len(), 1);
         assert_eq!(
             candidates[0].executable,
             RemoteExecutable::PosixShellPath(
-                "/home/can/.local/share/mise/installs/herdr/0.7.1/bin/herdr".to_string()
+                "/home/can/.local/share/mise/installs/kerdr/0.7.1/bin/kerdr".to_string()
             )
         );
     }
@@ -5658,21 +5701,21 @@ function Get-Process {
             arch: "x86_64",
         });
 
-        assert!(script.contains("emit \"$home/.local/bin/herdr\""));
-        assert!(!script.contains("mise/shims/herdr"));
+        assert!(script.contains("emit \"$home/.local/bin/kerdr\""));
+        assert!(!script.contains("mise/shims/kerdr"));
         assert!(script.contains(&format!("version={}", shell_quote(&current_version()))));
         assert!(
-            script.contains("emit \"$home/.local/share/mise/installs/herdr/$version/bin/herdr\"")
+            script.contains("emit \"$home/.local/share/mise/installs/kerdr/$version/bin/kerdr\"")
         );
-        assert!(script.contains("emit \"$home/.local/share/mise/installs/herdr/$version/herdr\""));
+        assert!(script.contains("emit \"$home/.local/share/mise/installs/kerdr/$version/kerdr\""));
         assert!(script.contains(
-            "emit \"$home/.local/share/mise/installs/github-ogulcancelik-herdr/$version/herdr\""
+            "emit \"$home/.local/share/mise/installs/github-karnull-kerdr/$version/kerdr\""
         ));
-        assert!(script.contains("emit \"$home/.nix-profile/bin/herdr\""));
-        assert!(script.contains("emit \"/etc/profiles/per-user/$user/bin/herdr\""));
-        assert!(script.contains("emit \"/run/current-system/sw/bin/herdr\""));
-        assert!(script.contains("emit \"/home/linuxbrew/.linuxbrew/bin/herdr\""));
-        assert!(!script.contains("emit \"/opt/homebrew/bin/herdr\""));
+        assert!(script.contains("emit \"$home/.nix-profile/bin/kerdr\""));
+        assert!(script.contains("emit \"/etc/profiles/per-user/$user/bin/kerdr\""));
+        assert!(script.contains("emit \"/run/current-system/sw/bin/kerdr\""));
+        assert!(script.contains("emit \"/home/linuxbrew/.linuxbrew/bin/kerdr\""));
+        assert!(!script.contains("emit \"/opt/homebrew/bin/kerdr\""));
     }
 
     #[test]
@@ -5682,9 +5725,9 @@ function Get-Process {
             arch: "aarch64",
         });
 
-        assert!(script.contains("emit \"/opt/homebrew/bin/herdr\""));
-        assert!(script.contains("emit \"/usr/local/bin/herdr\""));
-        assert!(!script.contains("emit \"/home/linuxbrew/.linuxbrew/bin/herdr\""));
+        assert!(script.contains("emit \"/opt/homebrew/bin/kerdr\""));
+        assert!(script.contains("emit \"/usr/local/bin/kerdr\""));
+        assert!(!script.contains("emit \"/home/linuxbrew/.linuxbrew/bin/kerdr\""));
     }
 
     #[test]
@@ -5730,13 +5773,13 @@ function Get-Process {
     #[test]
     fn remote_shell_path_warning_accepts_managed_install() {
         assert!(remote_shell_resolves_managed_install(
-            "/home/can/.local/bin/herdr\n"
+            "/home/can/.local/bin/kerdr\n"
         ));
         assert!(remote_shell_resolves_managed_install(
-            "/Users/can/.local/bin/herdr\n"
+            "/Users/can/.local/bin/kerdr\n"
         ));
         assert!(!remote_shell_resolves_managed_install(
-            "/usr/local/bin/herdr\n"
+            "/usr/local/bin/kerdr\n"
         ));
         assert!(!remote_shell_resolves_managed_install(""));
     }
@@ -6110,6 +6153,20 @@ function Get-Process {
                 platform.asset_key()
             )
         );
+    }
+
+    #[test]
+    fn remote_install_never_downloads_a_release() {
+        let platform = RemotePlatform {
+            os: "linux",
+            arch: "aarch64",
+        };
+        let err = download_release_asset(&platform)
+            .err()
+            .expect("release downloads are off");
+        assert_eq!(err.kind(), io::ErrorKind::Unsupported);
+        assert!(err.to_string().contains(REMOTE_BINARY_ENV_VAR));
+        assert!(err.to_string().contains("linux-aarch64"));
     }
 
     #[test]
