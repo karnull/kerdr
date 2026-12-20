@@ -69,6 +69,7 @@ pub(crate) enum KeybindAction {
     ReloadConfig,
     OpenNotificationTarget,
     Detach,
+    DisplayPanes,
     OpenNavigator,
 }
 
@@ -153,6 +154,7 @@ pub(crate) fn resolve_non_indexed_action(
             KeybindAction::OpenNotificationTarget,
         ),
         (&keybinds.detach, KeybindAction::Detach),
+        (&keybinds.display_panes, KeybindAction::DisplayPanes),
         (&keybinds.goto, KeybindAction::OpenNavigator),
     ] {
         if action_matches(bindings, key, dispatch) {

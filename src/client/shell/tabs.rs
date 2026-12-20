@@ -23,10 +23,7 @@ pub(crate) fn render_tab_bar(
         .collect::<Vec<_>>();
     let desired_widths = tabs
         .iter()
-        .map(|tab| {
-            let label = tab_label(tab);
-            display_width(&label).saturating_add(4).max(MIN_TAB_WIDTH)
-        })
+        .map(|tab| TabBoxes::new(tab).width())
         .collect::<Vec<_>>();
     let content = tab_bar_content_area(snapshot, area);
     let mouse_chrome = config.mouse_capture;
@@ -92,7 +89,6 @@ pub(crate) fn render_tab_bar(
     let mut first_visible = None;
     let mut last_visible = None;
     for (index, tab) in tabs.iter().enumerate().skip(*tab_scroll) {
-        let name = tab_label(tab);
         let desired = desired_widths[index];
         let remaining = tab_right.saturating_sub(x);
         let width = desired.min(remaining);
@@ -100,29 +96,7 @@ pub(crate) fn render_tab_bar(
             break;
         }
         let rect = Rect::new(x, area.y, width, 1);
-        let style = if tab.focused {
-            let base = Style::default()
-                .fg(palette.accent_foreground())
-                .bg(palette.accent);
-            if tab.custom_label {
-                base.add_modifier(Modifier::BOLD)
-            } else {
-                base
-            }
-        } else if tab.custom_label {
-            Style::default().fg(palette.overlay1).bg(palette.surface0)
-        } else {
-            Style::default().fg(palette.overlay0).bg(palette.surface0)
-        };
-        let padding = width.saturating_sub(display_width(&name));
-        let left = padding / 2;
-        let text = format!(
-            "{empty:left$}{name}{empty:right_padding$}",
-            empty = "",
-            left = left as usize,
-            right_padding = padding.saturating_sub(left) as usize,
-        );
-        put_text(buffer, rect.x, rect.y, rect.width, &text, style);
+        TabBoxes::new(tab).render(buffer, rect, tab, palette);
         hits.tabs.push((rect, tab.tab_id.clone()));
         first_visible.get_or_insert(index);
         last_visible = Some(index);
@@ -371,17 +345,136 @@ fn max_tab_scroll(widths: &[u16], available: u16) -> usize {
     start
 }
 
-fn tab_label(tab: &ClientShellTab) -> String {
-    if tab.zoomed {
-        format!("{} Z", tab.label)
-    } else {
-        tab.label.clone()
+/// A tab drawn as tmux draws a window: its number in a darker box, then its name.
+struct TabBoxes {
+    number: String,
+    name: Option<String>,
+}
+
+impl TabBoxes {
+    fn new(tab: &ClientShellTab) -> Self {
+        let number = tab.number.to_string();
+        let named = tab.custom_label || tab.label != number;
+        let name = match (named, tab.zoomed) {
+            (true, true) => Some(format!("{} Z", tab.label)),
+            (true, false) => Some(tab.label.clone()),
+            (false, true) => Some("Z".to_owned()),
+            (false, false) => None,
+        };
+        Self { number, name }
     }
+
+    fn number_width(&self) -> u16 {
+        let padding = if self.name.is_some() { 2 } else { 4 };
+        display_width(&self.number).saturating_add(padding)
+    }
+
+    fn width(&self) -> u16 {
+        let name_width = self
+            .name
+            .as_deref()
+            .map_or(0, |name| display_width(name).saturating_add(2));
+        let width = self.number_width().saturating_add(name_width);
+        if self.name.is_some() {
+            width.max(MIN_TAB_WIDTH)
+        } else {
+            width
+        }
+    }
+
+    fn render(&self, buffer: &mut Buffer, rect: Rect, tab: &ClientShellTab, palette: &Palette) {
+        let (number_bg, name_style) = if tab.focused {
+            let base = Style::default()
+                .fg(palette.accent_foreground())
+                .bg(palette.accent);
+            let name_style = if tab.custom_label {
+                base.add_modifier(Modifier::BOLD)
+            } else {
+                base
+            };
+            (palette.tab_number, name_style)
+        } else if tab.custom_label {
+            (
+                palette.tab_number_inactive,
+                Style::default().fg(palette.overlay1).bg(palette.surface0),
+            )
+        } else {
+            (
+                palette.tab_number_inactive,
+                Style::default().fg(palette.overlay0).bg(palette.surface0),
+            )
+        };
+        let number_style = Style::default()
+            .fg(palette.tab_number_foreground(number_bg))
+            .bg(number_bg)
+            .add_modifier(Modifier::BOLD);
+        let number_width = self.number_width().min(rect.width);
+        put_text(
+            buffer,
+            rect.x,
+            rect.y,
+            number_width,
+            &centred(&self.number, number_width),
+            number_style,
+        );
+        let name_width = rect.width.saturating_sub(number_width);
+        if let Some(name) = self.name.as_deref().filter(|_| name_width > 0) {
+            put_text(
+                buffer,
+                rect.x.saturating_add(number_width),
+                rect.y,
+                name_width,
+                &centred(name, name_width),
+                name_style,
+            );
+        }
+    }
+}
+
+fn centred(text: &str, width: u16) -> String {
+    let padding = width.saturating_sub(display_width(text));
+    let left = padding / 2;
+    format!(
+        "{empty:left$}{text}{empty:right$}",
+        empty = "",
+        left = left as usize,
+        right = padding.saturating_sub(left) as usize,
+    )
 }
 
 #[cfg(test)]
 mod tests {
-    use super::max_tab_scroll;
+    use super::*;
+
+    fn tab(label: &str, custom_label: bool, zoomed: bool) -> ClientShellTab {
+        ClientShellTab {
+            tab_id: "tab_3".into(),
+            workspace_id: "ws_1".into(),
+            number: 3,
+            label: label.into(),
+            custom_label,
+            zoomed,
+            focused: false,
+            agent_status: crate::api::schema::AgentStatus::Idle,
+        }
+    }
+
+    #[test]
+    fn tab_boxes_show_a_name_only_for_named_or_zoomed_tabs() {
+        for (tab, name, width) in [
+            (tab("3", false, false), None, 5),
+            (tab("3", false, true), Some("Z"), 8),
+            (tab("3", true, false), Some("3"), 8),
+            (tab("build", true, false), Some("build"), 10),
+            (tab("build", true, true), Some("build Z"), 12),
+            (tab("cargo", false, false), Some("cargo"), 10),
+        ] {
+            let boxes = TabBoxes::new(&tab);
+            assert_eq!(boxes.number, "3");
+            assert_eq!(boxes.name.as_deref(), name, "{tab:?}");
+            assert_eq!(boxes.width(), width, "{tab:?}");
+        }
+    }
 
     #[test]
     fn trailing_scroll_limit_accounts_for_full_widths_and_separators() {

@@ -642,6 +642,21 @@ impl ClientShellState {
         if let Some(bar) = mode_bar {
             occlusion.cover(bar);
         }
+        if let Some(numbers) = self.pane_numbers.as_ref() {
+            let cursor = frame.cursor.clone();
+            let mut composed = frame.to_ratatui_buffer()?;
+            super::pane_numbers::render_pane_numbers(
+                &mut composed,
+                &self.hits.panes,
+                numbers,
+                snapshot.focused_pane_id.as_deref(),
+                &self.config.palette,
+            );
+            for hit in self.hits.panes.iter().filter(|hit| !hit.popup) {
+                occlusion.cover(hit.inner_rect);
+            }
+            frame.replace_from_ratatui_buffer_preserving_effects(&composed, cursor);
+        }
         if let Some(overlay) = self.overlay.as_ref() {
             let mut composed = frame.to_ratatui_buffer()?;
             let cursor = if let ClientShellOverlay::ContextMenu(menu) = overlay {

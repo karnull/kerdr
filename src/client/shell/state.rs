@@ -39,6 +39,7 @@ pub(crate) struct ClientShellConfig {
     pub(super) local_keys: crate::config::KeysConfig,
     pub(super) keybinding_source: ClientShellKeybindingSource,
     pub(super) prompt_new_tab_name: bool,
+    pub(super) rename_starts_empty: bool,
     pub(super) prompt_new_workspace_name: bool,
     pub(super) confirm_close: bool,
     pub(super) mouse_capture: bool,
@@ -321,6 +322,8 @@ pub(super) enum ClientRenameTarget {
 pub(super) struct ClientRenameOverlay {
     pub(super) title: &'static str,
     pub(super) input: TextEditor,
+    /// The current name, shown greyed while the input is empty.
+    pub(super) placeholder: Option<String>,
     pub(super) target: ClientRenameTarget,
 }
 
@@ -925,6 +928,7 @@ pub(crate) struct ClientShellState {
     pub(super) selection_autoscroll_deadline: Option<std::time::Instant>,
     pub(super) selection_highlight_clear_deadline: Option<std::time::Instant>,
     pub(super) word_selection_gesture: Option<ClientWordSelection>,
+    pub(super) pane_numbers: Option<super::pane_numbers::ClientPaneNumbers>,
     pub(super) word_selection_generation: u64,
     pub(super) copy_mode: Option<ClientCopyModeState>,
     pub(super) copy_session_generation: u64,
@@ -1093,6 +1097,7 @@ impl ClientShellState {
             selection_autoscroll_deadline: None,
             selection_highlight_clear_deadline: None,
             word_selection_gesture: None,
+            pane_numbers: None,
             word_selection_generation: 0,
             copy_mode: None,
             copy_session_generation: 0,

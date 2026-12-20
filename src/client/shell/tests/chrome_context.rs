@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn tab_overflow_controls_scroll_the_client_owned_tab_bar() {
     let mut snapshot = snapshot();
-    snapshot.tabs.extend((2..=8).map(|number| ClientShellTab {
+    snapshot.tabs.extend((2..=16).map(|number| ClientShellTab {
         tab_id: format!("tab_{number}"),
         workspace_id: "ws_1".into(),
         number,
@@ -41,7 +41,7 @@ fn tab_overflow_controls_scroll_the_client_owned_tab_bar() {
 
     state.compose(300, 20).expect("tabs without overflow");
     assert_eq!(state.tab_scroll, 0);
-    assert_eq!(state.hits.tabs.len(), 8);
+    assert_eq!(state.hits.tabs.len(), 16);
     state.compose(80, 20).expect("focused tab after narrowing");
     assert!(state.hits.tabs.iter().any(|(_, tab_id)| tab_id == "tab_8"));
 }

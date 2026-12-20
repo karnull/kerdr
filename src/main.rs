@@ -146,7 +146,8 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # Prefix-mode actions
 # help = "prefix+?"
 # settings = "prefix+s"
-# detach = "prefix+q"
+# detach = "prefix+d"
+# display_panes = "prefix+q"  # show pane numbers; press one to focus that pane
 # reload_config = "prefix+shift+r"
 # open_notification_target = "prefix+o"
 # workspace_picker = "prefix+w"
@@ -290,6 +291,10 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 
 # Ask for a workspace name before interactive creation.
 # prompt_new_workspace_name = false
+
+# Start rename boxes empty, with the current name shown as a hint.
+# Enter on an empty box keeps the name. Set false to start with the name filled in.
+# rename_starts_empty = true
 
 # Draw borders around split panes.
 # "auto" draws them only for split panes, "always" also frames a lone pane

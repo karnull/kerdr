@@ -252,6 +252,7 @@ fn every_dialog_and_menu_occludes_its_panel_not_the_whole_screen() {
         ClientShellOverlay::Rename(ClientRenameOverlay {
             title: "rename",
             input: "name".into(),
+            placeholder: None,
             target: ClientRenameTarget::Pane {
                 pane_id: "pane_1".into(),
             },

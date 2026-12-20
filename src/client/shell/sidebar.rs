@@ -679,6 +679,7 @@ pub(in crate::client::shell) fn workspace_rows(
     crate::ui::sidebar_space_rows(
         config,
         crate::ui::SpaceTokenContext {
+            number: workspace.number,
             workspace: label,
             branch: workspace.branch.as_deref(),
             state_text: status_text(status),

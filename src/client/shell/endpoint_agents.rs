@@ -122,40 +122,20 @@ impl ClientShellState {
     }
 }
 
-struct EndpointAgentRow {
-    endpoint_id: ClientEndpointId,
+pub(super) struct EndpointAgentRow {
+    pub(super) endpoint_id: ClientEndpointId,
     machine_label: String,
-    stale: bool,
-    agent: super::agent_sidebar::AgentRow,
+    pub(super) stale: bool,
+    pub(super) agent: super::agent_sidebar::AgentRow,
 }
 
-fn agent_rows(
+pub(super) fn agent_rows(
     endpoints: &[ClientShellEndpoint],
     active_endpoint_id: &ClientEndpointId,
     config: &ClientShellConfig,
 ) -> Vec<EndpointAgentRow> {
-    let mut rendered_rows = endpoints
-        .iter()
-        .filter_map(|endpoint| {
-            endpoint.snapshot.as_deref().map(|snapshot| {
-                snapshot
-                    .agents
-                    .iter()
-                    .filter_map(|agent| {
-                        super::agent_sidebar::agent_row(
-                            snapshot,
-                            &agent.pane_id,
-                            config,
-                            Some(&endpoint.label),
-                        )
-                    })
-                    .map(|agent| ((endpoint.endpoint_id.clone(), agent.pane_id.clone()), agent))
-                    .collect::<Vec<_>>()
-            })
-        })
-        .flatten()
-        .collect::<HashMap<_, _>>();
-
+    // Numbered like focus_agent, which counts only agents on online endpoints.
+    let mut online_index = 0;
     super::aggregate_navigation::aggregate_agent_rows(
         endpoints,
         active_endpoint_id,
@@ -163,13 +143,23 @@ fn agent_rows(
     )
     .into_iter()
     .filter_map(|row| {
-        let key = (row.endpoint.endpoint_id.clone(), row.agent.pane_id.clone());
-        let mut agent = rendered_rows.remove(&key)?;
+        let stale = row.endpoint.stale();
+        let index = (!stale).then(|| {
+            online_index += 1;
+            online_index
+        });
+        let mut agent = super::agent_sidebar::agent_row(
+            row.endpoint.snapshot,
+            &row.agent.pane_id,
+            index,
+            config,
+            Some(row.endpoint.label),
+        )?;
         agent.focused &= row.endpoint.endpoint_id == active_endpoint_id;
         Some(EndpointAgentRow {
             endpoint_id: row.endpoint.endpoint_id.clone(),
             machine_label: row.endpoint.label.to_owned(),
-            stale: row.endpoint.stale(),
+            stale,
             agent,
         })
     })

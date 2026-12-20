@@ -241,13 +241,17 @@ pub(super) fn agent_rows(
 ) -> Vec<AgentRow> {
     ordered_agent_pane_ids(snapshot, config.agent_panel_sort)
         .into_iter()
-        .filter_map(|pane_id| agent_row(snapshot, &pane_id, config, machine))
+        .enumerate()
+        .filter_map(|(index, pane_id)| {
+            agent_row(snapshot, &pane_id, Some(index + 1), config, machine)
+        })
         .collect()
 }
 
 pub(super) fn agent_row(
     snapshot: &ClientShellSnapshot,
     pane_id: &str,
+    index: Option<usize>,
     config: &ClientShellConfig,
     machine: Option<&str>,
 ) -> Option<AgentRow> {
@@ -295,6 +299,7 @@ pub(super) fn agent_row(
     let rows = crate::ui::sidebar_agent_rows(
         &config.agents,
         crate::ui::AgentTokenContext {
+            index,
             machine,
             workspace: &workspace.label,
             tab: tab_label,

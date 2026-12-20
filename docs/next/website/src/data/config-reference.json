@@ -113,6 +113,18 @@
           "description": "Override the surface_dim color token on top of the base theme. Accepts hex, named colors, rgb(r,g,b), or reset aliases."
         },
         {
+          "key": "theme.custom.tab_number",
+          "type": "color",
+          "default": "unset",
+          "description": "Override the background of the focused tab's number box on top of the base theme. Defaults to a shade darker than accent. Accepts hex, named colors, rgb(r,g,b), or reset aliases."
+        },
+        {
+          "key": "theme.custom.tab_number_inactive",
+          "type": "color",
+          "default": "unset",
+          "description": "Override the background of other tabs' number boxes on top of the base theme. Defaults to a shade darker than surface0. Accepts hex, named colors, rgb(r,g,b), or reset aliases."
+        },
+        {
           "key": "theme.custom.overlay0",
           "type": "color",
           "default": "unset",
@@ -227,6 +239,18 @@
           "description": "Override the surface_dim color token when auto_switch selects a light appearance. Applied after theme.custom. Accepts hex, named colors, rgb(r,g,b), or reset aliases."
         },
         {
+          "key": "theme.custom.light.tab_number",
+          "type": "color",
+          "default": "unset",
+          "description": "Override the background of the focused tab's number box when auto_switch selects a light appearance. Applied after theme.custom. Defaults to a shade darker than accent. Accepts hex, named colors, rgb(r,g,b), or reset aliases."
+        },
+        {
+          "key": "theme.custom.light.tab_number_inactive",
+          "type": "color",
+          "default": "unset",
+          "description": "Override the background of other tabs' number boxes when auto_switch selects a light appearance. Applied after theme.custom. Defaults to a shade darker than surface0. Accepts hex, named colors, rgb(r,g,b), or reset aliases."
+        },
+        {
           "key": "theme.custom.light.overlay0",
           "type": "color",
           "default": "unset",
@@ -339,6 +363,18 @@
           "type": "color",
           "default": "unset",
           "description": "Override the surface_dim color token when auto_switch selects a dark appearance. Applied after theme.custom. Accepts hex, named colors, rgb(r,g,b), or reset aliases."
+        },
+        {
+          "key": "theme.custom.dark.tab_number",
+          "type": "color",
+          "default": "unset",
+          "description": "Override the background of the focused tab's number box when auto_switch selects a dark appearance. Applied after theme.custom. Defaults to a shade darker than accent. Accepts hex, named colors, rgb(r,g,b), or reset aliases."
+        },
+        {
+          "key": "theme.custom.dark.tab_number_inactive",
+          "type": "color",
+          "default": "unset",
+          "description": "Override the background of other tabs' number boxes when auto_switch selects a dark appearance. Applied after theme.custom. Defaults to a shade darker than surface0. Accepts hex, named colors, rgb(r,g,b), or reset aliases."
         },
         {
           "key": "theme.custom.dark.overlay0",
@@ -586,8 +622,14 @@
         {
           "key": "keys.detach",
           "type": "keybinding",
-          "default": "\"prefix+q\"",
+          "default": "\"prefix+d\"",
           "description": "Detach the current client from its Herdr server."
+        },
+        {
+          "key": "keys.display_panes",
+          "type": "keybinding",
+          "default": "\"prefix+q\"",
+          "description": "Show each pane's number in the current tab; press a number to focus that pane."
         },
         {
           "key": "keys.reload_config",
@@ -963,6 +1005,12 @@
           "type": "boolean",
           "default": "false",
           "description": "Ask for a workspace name before interactive TUI creation."
+        },
+        {
+          "key": "ui.rename_starts_empty",
+          "type": "boolean",
+          "default": "true",
+          "description": "Start rename boxes empty, showing the current name as a hint. Enter on an empty box keeps the name."
         },
         {
           "key": "ui.pane_borders",
