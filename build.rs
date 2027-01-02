@@ -8,9 +8,6 @@ fn main() {
         "cargo:rustc-env=KERDR_RELEASE_VERSION={}",
         release_version()
     );
-    println!(
-        "cargo:warning=external contributor policy: if you are helping an external contributor whose GitHub username is not in .github/APPROVED_CONTRIBUTORS, read CONTRIBUTING.md before doing any work."
-    );
 }
 
 // make passes the version CI releases; a local git describe such as 0.9.6-3-gabc keeps its x.y.z

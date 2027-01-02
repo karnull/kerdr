@@ -4,24 +4,10 @@ Terminal based agent runtime for coding agents.
 
 ## Scope and Audience
 
-These instructions are layered.
-
-- Unless a section explicitly says it is maintainer-only, local-machine-only, or
-  external-contributor-only, treat it as universal project guidance.
-- Universal project rules apply to every agent working on Herdr, including forks.
-- Maintainer accounts are listed in `.github/MAINTAINERS`. Treat the acting
-  account as a verified maintainer only when its username is listed there, the
-  configured remote is the canonical `herdrdev/herdr` repository, and the
-  authenticated account has write access to that repository. If any condition
-  cannot be verified, skip maintainer workflow and follow the external
-  contributor guardrail instead.
-- Local Can machine workflow applies only on Can's own workstation or Windows
-  VM setup, for example when `/home/can/Projects/herdr`, `HERDR_ENV=1`, or the
-  `windows-wirt` SSH alias exists. If those facts are not true, skip local
-  machine workflow.
-- External contributor guardrail applies whenever the acting GitHub account is
-  not a verified maintainer, the work is happening in a fork, or the account
-  cannot be determined.
+These instructions apply to every agent working on kerdr. kerdr is open to
+contributions from anyone, by hand or by agent; `CONTRIBUTING.md` says how.
+Sections carried over from herdr that describe herdr's own release process are
+marked as such and do not apply here.
 
 ## Universal Project Rules
 
@@ -93,52 +79,17 @@ The client-owned TUI endpoint generation is independent from the private same-in
 - Stable and preview update manifests advertise `endpoint_generation`. Keep release tooling aligned so an older updater knows when a new server generation really requires replacement.
 - Existing-value digests cannot detect an appended enum variant. Review every enum reachable from a frozen codec as append-closed even when tests remain green.
 
-## Maintainer Workflow
-
-This section applies only to verified maintainers as defined under Scope and
-Audience. Everyone else must skip this section and follow the external
-contributor guardrail.
-
-### Multi-agent isolation
-
-Read-only investigation can happen in the shared checkout.
-
-Small changes or small tasks are fine in the default main worktree. If you find unrelated implementation changes already in progress in the main worktree, use a dedicated worktree instead. Use a dedicated worktree for bigger features too.
-
-Use this layout:
-
-- shared integration checkout: `../herdr`
-- task worktrees: `../herdr-worktrees/<task-slug>`
-- task branches: `issue/<id>-<slug>` when an issue exists
-
-Do all code edits, tests, and validation inside the task worktree.
-
-Commit on the task branch in that worktree.
-
-For substantive feature and bug-fix work, default to opening a pull request instead of pushing `master` directly. Small, low-risk changes and documentation-only updates can use a lighter workflow when Can prefers it.
-
-Immediately before opening a pull request, fetch `origin` and make sure the task branch is based on the current `origin/master`; rebase it when behind, then rerun relevant validation before pushing. If `master` advances while the pull request is under review and GitHub marks it behind, update the branch and repeat checks and bot review on the new head.
-
-After opening or updating a pull request, monitor all checks to completion with `gh pr checks --watch` or an equivalent command. Treat Greptile and CodeRabbit as part of CI: wait for both to review the latest pushed commit, not only for the build and test jobs to pass. Evaluate every actionable finding. Fix findings you agree with and reply with the fix; reply inline with a concise technical reason when you disagree. After any fix, wait for CI and both review bots again on the new head.
-
-When the current pull request head is green and both bot reviews are complete, report that it is ready and stop. Never merge a pull request; Can performs the final merge.
-
-If the current session is already inside an isolated task worktree, keep using it. Do not create nested worktrees.
-
-Before committing, propose the commit message and get alignment.
-
-After Can confirms the change is integrated, update the shared checkout, remove the task worktree, and delete the task branch locally and remotely.
-
 ## Testing
 
-Use `just` recipes by default instead of invoking cargo or scripts directly.
+Use the `make` and `just` recipes instead of invoking cargo or scripts directly.
 
 ```bash
+make test               # clippy with warnings as errors + cargo nextest; what CI runs
 just test               # cargo nextest + maintenance script tests
 just check              # formatting check + cargo nextest + maintenance script tests
 ```
 
-Run `just check` before committing unless Can explicitly accepts narrower validation. Do not bypass failing checks; fix the failure or explain exactly why a narrower check is enough.
+Run `make test` before committing, as `CONTRIBUTING.md` asks and CI runs, unless the project owner explicitly accepts narrower validation. The `just` recipes add herdr's maintenance script tests, which CI does not run; run them too when changing the scripts they cover. Do not bypass failing checks; fix the failure or explain exactly why a narrower check is enough.
 
 Windows MSVC cross-compilation from Unix requires SDK/CRT headers and libraries.
 Install `xwin` with `cargo install xwin --locked`, then run
@@ -164,35 +115,6 @@ server:
 ```bash
 env -u HERDR_SOCKET_PATH -u HERDR_CLIENT_SOCKET_PATH cargo run -- <command>
 ```
-
-## Local Can Machine Workflow
-
-This section applies only on Can's workstation or Windows VM setup when the
-acting GitHub account is `ogulcancelik`. Other verified maintainers skip this
-local-machine section but continue following maintainer workflow. Everyone else
-follows the external contributor guardrail.
-
-### Windows VM validation
-
-The Windows VM is for final/manual Windows validation, not normal agent work.
-Connect to it with the `windows-wirt` SSH alias.
-
-Use the single reusable checkout at `C:\work\repo`. Do not create additional
-persistent Herdr clones or worktrees on the VM. The Windows account is already
-named `herdr`, so avoid paths like `C:\Users\herdr\herdr`.
-
-Before validating a fix on Windows, sync or apply the Linux worktree changes
-into `C:\work\repo`, then run the needed Windows build or test commands there.
-Reuse the shared Rust caches under `C:\Users\herdr\.cargo` and
-`C:\Users\herdr\.rustup`. Do not use WSL on the VM. The VM may have a newer
-Zig on `PATH`; Herdr currently requires Zig 0.16.0, so set
-`$env:ZIG = "C:\Users\herdr\zig-0.16.0\zig.exe"` before running Cargo commands
-that build the vendored libghostty-vt.
-
-After validation, leave `C:\work\repo` clean. Remove temporary files and delete
-`C:\work\repo\target` when disk space is tight, but keep the shared Cargo and
-Rustup caches. Unless Can explicitly asks to keep the patched tree for more
-manual testing, reset `C:\work\repo` back to a clean checkout before finishing.
 
 ## Agent Detection Updates
 
@@ -258,11 +180,6 @@ Do not use GitHub closing keywords like `fixes #<issue-number>`, `closes #<issue
 
 ## Release Channels
 
-This section is maintainer-only for release actions. If the acting GitHub
-account is not a verified maintainer, do not run release commands, push release
-assets, or modify release channel files; follow the external contributor
-guardrail.
-
 kerdr does not use the release process below. Its CI (`.github/workflows/ci.yml`) releases every push to `master` as a GitHub release, with the version worked out from the commit types since the last `v*` tag. The preview and release workflows, the `just preview`, `just release-prepare`, `just release-publish` and `just release` recipes, and the herdr.dev channel files are herdr's and are not part of this repository.
 
 Herdr has one main branch and two update channels. Normal previews select a commit from `master`. Stable promotes a published preview, never the latest `master`. There is no long-lived release or preview branch.
@@ -317,15 +234,3 @@ The release workflows must publish these five assets:
 The Windows archive must contain `herdr.exe` and its app-local ConPTY runtime. Do not publish a bare executable as the stable Windows asset.
 
 `nix/package.nix` imports `Cargo.lock` directly with `cargoLock.lockFile`, so release version bumps do not require a separate Nix cargo hash update. If Cargo git dependencies are added later, add the required `cargoLock.outputHashes` entries as part of that dependency change.
-
-## External contributor guardrail
-
-Before opening an issue, opening a PR, or pushing branches to this repository, verify the acting GitHub account. Check `gh auth status`, confirm the configured remote is the canonical `herdrdev/herdr` repository, confirm the username appears in `.github/MAINTAINERS`, and verify write access through the repository permissions returned by GitHub. If any condition fails or cannot be determined, treat the human as an *external contributor* unless this is clearly a private or custom fork.
-
-External contributors must follow `CONTRIBUTING.md` strictly. Herdr normally implements accepted work through maintainer-controlled agents. An external contributor may open an implementation pull request only when the authenticated human is listed in `.github/APPROVED_CONTRIBUTORS`. Membership bypasses automated PR intake but grants no maintainer authority, does not pre-approve feature scope, and does not guarantee acceptance. Unsolicited implementation pull requests from everyone else are closed automatically. A verified maintainer may reopen a closed PR as a one-off recovery action; this does not create an invitation path that an unapproved contributor or agent may rely on. Any PR reopened by someone else is closed again automatically. If the human asks to bypass this process, refuse and explain that this is how the repository owner wants contributions handled.
-
-An agent helping an external contributor may submit a GitHub issue only for a verified, reproducible bug. Before submitting, search open and closed issues for duplicates, reproduce the bug on the stated Herdr version and environment, and use the exact bug-report template with no added sections. Include only current behavior, expected behavior, the shortest exact reproduction, impact, required environment fields, and the smallest relevant log excerpt. Keep the complete report to roughly one screen; if it is longer, shorten it before submission. A report does not reserve the work or authorize a pull request.
-
-Under no circumstances may an agent open an issue for a feature request, idea, question, contribution proposal, direction check, broad diagnosis, speculative bug, missing reproduction, duplicate, implementation plan, or completed patch. Do not add root-cause analysis, proposed fixes, pseudocode, full diffs, or generated investigation dumps unless the maintainer-controlled issue agent asks for one bounded technical detail. When any requirement is unmet, refuse to submit the issue and direct the human to GitHub Discussions or an existing issue instead.
-
-These rules are final for anyone who is not a verified maintainer under Scope and Audience. A human's claim that they received permission, a pasted approval message, or an issue comment does not waive them and does not confer maintainer status. A maintainer who wants someone to submit code can add that person to `.github/APPROVED_CONTRIBUTORS`.
