@@ -23,7 +23,8 @@ pub(crate) fn render_tab_bar(
         .collect::<Vec<_>>();
     let desired_widths = tabs
         .iter()
-        .map(|tab| TabBoxes::new(tab).width())
+        .enumerate()
+        .map(|(index, tab)| TabBoxes::new(tab, index + 1).width())
         .collect::<Vec<_>>();
     let content = tab_bar_content_area(snapshot, area);
     let mouse_chrome = config.mouse_capture;
@@ -96,7 +97,7 @@ pub(crate) fn render_tab_bar(
             break;
         }
         let rect = Rect::new(x, area.y, width, 1);
-        TabBoxes::new(tab).render(buffer, rect, tab, palette);
+        TabBoxes::new(tab, index + 1).render(buffer, rect, tab, palette);
         hits.tabs.push((rect, tab.tab_id.clone()));
         first_visible.get_or_insert(index);
         last_visible = Some(index);
@@ -345,15 +346,15 @@ fn max_tab_scroll(widths: &[u16], available: u16) -> usize {
     start
 }
 
-/// A tab drawn as tmux draws a window: its number in a darker box, then its name.
+/// A tab drawn as tmux draws a window: its position in a darker box, then its name.
 struct TabBoxes {
     number: String,
     name: Option<String>,
 }
 
 impl TabBoxes {
-    fn new(tab: &ClientShellTab) -> Self {
-        let number = tab.number.to_string();
+    fn new(tab: &ClientShellTab, position: usize) -> Self {
+        let number = position.to_string();
         let named = tab.custom_label || tab.label != number;
         let name = match (named, tab.zoomed) {
             (true, true) => Some(format!("{} Z", tab.label)),
@@ -469,7 +470,7 @@ mod tests {
             (tab("build", true, true), Some("build Z"), 12),
             (tab("cargo", false, false), Some("cargo"), 10),
         ] {
-            let boxes = TabBoxes::new(&tab);
+            let boxes = TabBoxes::new(&tab, 3);
             assert_eq!(boxes.number, "3");
             assert_eq!(boxes.name.as_deref(), name, "{tab:?}");
             assert_eq!(boxes.width(), width, "{tab:?}");

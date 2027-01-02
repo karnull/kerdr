@@ -35,6 +35,8 @@ The first-run welcome screen is titled kerdr.
 Each tab is a number box beside a name box, as tmux draws windows. The number
 box is a shade darker than the tab wherever the theme's colours allow it, and
 the focused tab's box always stands out. An unnamed tab shows only its number.
+The number is the tab's position in its workspace, so it changes as tabs close
+or move. Tab IDs such as `w1:t3`, and `number` in the API, stay fixed.
 
 Two theme keys set the shades of the number box:
 
@@ -68,7 +70,10 @@ middle, as tmux's `display-panes` does. Pressing a number focuses that pane;
 any other key, or two seconds, puts the numbers away.
 
 This numbering is the herdr-index plugin built into kerdr, so the plugin is not
-needed.
+needed. It writes its numbers into the names themselves, so with both running
+every number shows twice. Remove it with
+`kerdr plugin unlink karnull.herdr-index`, then rename anything that still
+starts with a number, as the names it changed stay changed.
 
 
 

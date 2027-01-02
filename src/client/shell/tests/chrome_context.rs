@@ -47,6 +47,53 @@ fn tab_overflow_controls_scroll_the_client_owned_tab_bar() {
 }
 
 #[test]
+fn tab_number_boxes_count_positions_after_tabs_close() {
+    let mut projected = snapshot();
+    let template = projected.tabs[0].clone();
+    projected.tabs = [
+        ("ws_0", 1, "1"),
+        ("ws_1", 3, "1"),
+        ("ws_1", 5, "logs"),
+        ("ws_1", 9, "3"),
+    ]
+    .into_iter()
+    .map(|(workspace_id, number, label)| ClientShellTab {
+        tab_id: format!("{workspace_id}:t{number}"),
+        workspace_id: workspace_id.into(),
+        number,
+        label: label.into(),
+        custom_label: label == "logs",
+        focused: false,
+        ..template.clone()
+    })
+    .collect();
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    state.set_snapshot(Box::new(projected));
+    state.set_pane_surface(surface());
+    let frame = state
+        .compose(106, 20)
+        .expect("tabs left after closing others");
+
+    let drawn = state
+        .hits
+        .tabs
+        .iter()
+        .map(|(rect, _)| {
+            let start = rect.y as usize * frame.width as usize + rect.x as usize;
+            frame.cells[start..start + rect.width as usize]
+                .iter()
+                .map(|cell| cell.symbol.as_str())
+                .collect::<String>()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect::<Vec<_>>();
+
+    assert_eq!(drawn, ["1", "2 logs", "3"]);
+}
+
+#[test]
 fn focused_last_overflow_tab_shows_its_full_label() {
     let mut projected = snapshot();
     let labels = [

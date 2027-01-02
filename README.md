@@ -27,6 +27,7 @@ puts it back.
 * **Tabs are drawn as tmux draws windows**: a number box beside a name box,
   the number a shade darker than the tab, with the focused tab always standing
   out. An unnamed tab shows just its number, so more of them fit.
+  Numbers follow the tabs' order, so closing one moves the later ones up.
 * **Workspaces are numbered** in the sidebar, each row starting with the
   position its number key goes to.
 * **Agents are numbered** too, with the number `focus_agent` jumps to, counted
