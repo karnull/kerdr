@@ -33,10 +33,15 @@ than make it.
 
 
 
-## Opening a pull request
+## Issues
 
-Issues are turned off on this repository, so the pull request is the place to
-talk. To float an idea before building all of it, open a draft.
+Open an issue for a bug, an idea or a question, or to float a change before
+building it. An issue is never required, though: a pull request can go straight
+in, and a draft one works just as well for talking an idea through.
+
+
+
+## Opening a pull request
 
 A few things keep kerdr easy to work on:
 
@@ -58,4 +63,4 @@ A few things keep kerdr easy to work on:
 
 ## Questions
 
-Open a draft pull request and ask there.
+Open an issue and ask there.
